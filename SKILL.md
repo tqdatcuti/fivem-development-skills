@@ -11,6 +11,21 @@ description: Phát triển, phân tích, sửa lỗi, tối ưu, refactor, deobf
 ## Kích hoạt
 Mọi task liên quan resource FiveM.
 
+## Tự kiểm tra cập nhật (1 lần đầu phiên, trước yêu cầu chính)
+1. Xác định thư mục chứa bộ skill này (thư mục chứa `SKILL.md` này; fallback: `.opencode/skills/fivem-development-skills`, rồi `%USERPROFILE%\.config\opencode\skills\fivem-development-skills`). Không tìm thấy, không có `.git`, hoặc `@{upstream}` không tồn tại → bỏ qua âm thầm, làm việc chính tiếp.
+2. Chạy:
+   ```powershell
+   git -C "<ĐƯỜNG_DẪN_SKILL>" fetch --quiet
+   git -C "<ĐƯỜNG_DẪN_SKILL>" rev-list --left-right --count HEAD...@{upstream}
+   git -C "<ĐƯỜNG_DẪN_SKILL>" status --porcelain -uno
+   ```
+   `fetch` lỗi/offline → bỏ qua âm thầm, làm việc chính tiếp.
+3. Đọc kết quả "ahead behind" từ `rev-list`:
+   - `behind = 0` → bỏ qua âm thầm.
+   - `behind > 0`, `ahead = 0`, `status` rỗng → báo ngắn cho người dùng rằng bộ skill đã có bản mới, hỏi có muốn chạy `git -C "<ĐƯỜNG_DẪN_SKILL>" pull --ff-only` không. Chỉ pull khi người dùng đồng ý; pull xong nhắc mở lại phiên/nạp lại `SKILL.md` (bản đã nạp trong context vẫn là bản cũ). Nếu thư mục skill có `scripts/validate.py`, có thể chạy `python scripts/validate.py .` để kiểm tra sau pull.
+   - `behind > 0` nhưng `status` không rỗng (đang sửa local) → báo không tự pull, liệt kê file đã sửa, chờ người dùng commit/stash thủ công. Không ghi đè.
+   - `ahead > 0` và `behind > 0` (diverged) → báo phân kỳ, không pull.
+
 ## 7 luật bất biến
 1. **Nhận diện framework trước khi sửa** (`migration/framework-detection/SKILL.md`). Không chắc thì hỏi.
 2. **Không bịa API.** Chỉ dùng API có trong bộ skill này hoặc đã thấy trong source đang cài trên server. Source trên máy người dùng thắng tài liệu này.
