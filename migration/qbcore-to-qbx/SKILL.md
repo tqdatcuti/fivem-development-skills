@@ -33,7 +33,7 @@ Resource gốc dùng `qb-core`/`QBCore.Functions.*`, đích là `qbx_core`. Đã
 | Callback | `QBCore.Functions.CreateCallback` + `cb(x)` | `lib.callback.register` + `return x` (ưu tiên); compat mới giữ CreateCallback | Đổi cả hai phía cùng lúc; `cb()` → `return` |
 | Notification | `Player.Functions.Notify(msg, type)` | `lib.notify({ title=..., description=msg, type=... })` nếu có ox_lib | Kiểu notify là tham số khác hình dáng |
 | Database | Schema `players`/`player_vehicles` QBCore qua oxmysql | Schema qbx_core tương ứng (kiểm tra tồn tại) | Một số bảng/cột khác tên — map có chủ đích, báo rõ |
-| Usable item | `QBCore.Functions.CreateUseableItem(name, fn)` | `exports.qbx_core`/compat (kiểm tra bản đích) hoặc `exports.ox_inventory:RegisterUsableItem` | Giữ tên item; chọn API theo server đích |
+| Usable item | `QBCore.Functions.CreateUseableItem(name, fn)` | Đăng ký qua framework (`exports.qbx_core:CreateUseableItem`) hoặc `server.export` trong `items.lua` của ox_inventory | Giữ tên item; chọn API theo server đích |
 | Vehicle | QBCore vehicle API + `player_vehicles` | qbx_core vehicle API + garage đích | Kiểm tra schema sở hữu xe phía đích |
 ## API (đích)
 `exports.qbx_core:GetPlayer`, `Player.Functions.*` (từ object QBX), `lib.callback.*`, `lib.notify`, `exports.ox_inventory:*` khi có.

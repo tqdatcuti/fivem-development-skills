@@ -33,7 +33,7 @@ Resource gốc dùng `es_extended`/`ESX.`, đích là `qbx_core`. Đã đọc [f
 | Callback | `ESX.RegisterServerCallback(n, function(src, cb, ...) cb(x) end)` | `lib.callback.register(n, function(src, ...) return x end)` | Đổi `cb(x)` → `return x`; chiều gọi client đổi theo |
 | Notification | `ESX.ShowNotification(msg)` / `TriggerEvent('esx:showNotification')` | `lib.notify({ description = msg })` hoặc `Player.Functions.Notify` (cần kiểm tra bản core) | Chọn đúng cơ chế thông báo server đích đang dùng |
 | Database | `MySQL.query('SELECT ... FROM users ...')` (tuỳ resource) | oxmysql với schema QBX (`players`, `player_vehicles`...) | Map tên bảng/cột; **không** giữ bảng ESX trên DB QBX |
-| Usable item | `ESX.RegisterUsableItem(name, function(src) ... end)` | `exports.qbx_core`/`QBCore.Functions.CreateUseableItem` (compat) hoặc export của ox_inventory `RegisterUsableItem` | Kiểm tra API usable-item bản đích; giữ tên item |
+| Usable item | `ESX.RegisterUsableItem(name, function(src) ... end)` | Đăng ký qua framework (`exports.qbx_core:CreateUseableItem`) hoặc `server.export` trong `items.lua` của ox_inventory | Kiểm tra API usable-item bản đích; giữ tên item |
 | Vehicle | `ESX.Game.SpawnVehicle` / `owned_vehicles` ESX | `qbx_core` vehicle API / `player_vehicles` + garage resource đích | Chủ sở hữu lưu khác schema; không copy bảng owned_vehicles sang nguyên trạng |
 ## API (đích)
 `exports.qbx_core:GetPlayer`, `Player.Functions.AddMoney/RemoveMoney/GetMoney`, `lib.callback.*`, `lib.notify`, `exports.ox_inventory:*` (khi có).

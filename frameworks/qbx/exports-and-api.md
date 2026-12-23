@@ -8,7 +8,7 @@ Tra đúng export native của qbx_core/ox_lib cho các việc phụ trợ (thô
 ## Kích hoạt
 Cần notify người chơi, spawn/đỗ xe, fuel, hoặc thắc mắc một export `qb-core` cũ có dùng được trên QBX không.
 ## Kiến thức & quy tắc
-- Nguồn sự thật cho export: mảng `client_exports`/`server_exports` trong fxmanifest của qbx_core bản đang cài. Đọc file đó trước khi dùng bất kỳ export nào ngoài nhóm đã nêu ở các file con (player/money/inventory).
+- Nguồn sự thật cho export: tìm `exports('` trong source qbx_core bản đang cài trước khi dùng export ngoài nhóm đã nêu ở các file con.
 - Export phía server chỉ gọi được từ server, export client chỉ từ client — gọi sai phía cho lỗi export không tồn tại khó hiểu; đối chiếu mảng export trong fxmanifest.
 - Trước khi gọi export của một resource khác, kiểm tra resource đó đã `started` (`GetResourceState(name) == 'started'` phía server) — gọi export của resource chưa khởi động xong cho lỗi khó hiểu ở lúc boot.
 - Client lấy PlayerData copy: `exports.qbx_core:GetPlayerData()` — chỉ để hiển thị/điều kiện UI, không làm căn cứ logic tiền/item.

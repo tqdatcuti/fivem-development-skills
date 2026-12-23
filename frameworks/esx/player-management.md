@@ -10,7 +10,7 @@ Cần job/tiền/định danh của người chơi, hoặc xử lý khi player v
 ## Kiến thức & quy tắc
 - Lấy shared object: `local ESX = exports['es_extended']:getSharedObject()` (bản cũ hơn có thể qua `'@es_extended/imports.lua'` — kiểm tra resource mẫu của server).
 - Server: `ESX.GetPlayerFromId(source)` trả xPlayer hoặc `nil` — luôn kiểm tra trước khi dùng. `ESX.GetPlayers()` trả mảng source/id các player đang online (khác QBX/QBCore dùng bảng theo citizenid).
-- xPlayer: `xPlayer.source`, `xPlayer.identifier` (định danh chính; `xPlayer.getIdentifier()` ở một số bản), `xPlayer.accounts` (mảng phần tử `{ name, label, money }`: `money` = tiền mặt, `bank`, `black_money`), `xPlayer.job` (`name`, `label`, `grade`, `grade_name`, `grade_label`), `xPlayer.getMoney()/getBank()/getAccount(name)`.
+- xPlayer: `xPlayer.source`, `xPlayer.identifier` (định danh chính; `xPlayer.getIdentifier()` ở một số bản), `xPlayer.accounts` (mảng phần tử `{ name, label, money }`: `money` = tiền mặt, `bank`, `black_money`), `xPlayer.job` (`name`, `label`, `grade`, `grade_name`, `grade_label`), `xPlayer.getMoney()/getAccount(name)`.
 - Đọc account theo tên: `xPlayer.getAccount('bank')` trả phần tử account (hoặc nil nếu account không tồn tại trong bản cài) — luôn kiểm tra nil trước khi đọc `.money`.
 - Job: `job.name` là khóa kỹ thuật để so sánh (`'police'`), `job.label`/`grade_label` chỉ hiển thị; `job.grade` là số bậc, `job.grade_name` là tên bậc. So sánh quyền theo `grade` số hoặc `name`, không theo label.
 - Metadata: bản mới có `xPlayer.getMeta(key)` / `xPlayer.setMeta(key, value)` (và `setMetaData` ở một số biến thể) — ⚠️ kiểm tra tên method trong source es_extended bản cài, tên đã đổi giữa các nhánh Legacy.
@@ -22,7 +22,7 @@ Cần job/tiền/định danh của người chơi, hoặc xử lý khi player v
 - So sánh bậc job bằng số (`job.grade`) chịu được việc đổi tên hiển thị của bậc; so theo `grade_name` chỉ nên dùng khi bản cài bảo đảm tên bậc ổn định.
 - Khác biệt: QBX dùng player object `PlayerData` (citizenid + `money{cash,bank}`) và `Functions.SetMetaData`; QBCore có cấu trúc tương tự QBX. ESX dùng xPlayer với `accounts` dạng mảng và tên method hoàn toàn khác.
 ## API
-Server: `ESX.GetPlayerFromId(src)`, `ESX.GetPlayers()`, xPlayer `getMoney/getBank/getAccount/getJob/getIdentifier`, `setJob/setAccountMoney` (xem money-and-jobs.md). Client: `ESX.GetPlayerData()`.
+Server: `ESX.GetPlayerFromId(src)`, `ESX.GetPlayers()`, xPlayer `getMoney/getAccount/getJob/getIdentifier`, `setJob/setAccountMoney` (xem money-and-jobs.md). Client: `ESX.GetPlayerData()`.
 ## Ví dụ
 ```lua
 -- server.lua: đọc xPlayer, kiểm tra job và accounts

@@ -8,7 +8,7 @@ Tra đúng export tiện ích của qb-core (notify) và các resource hệ QB (
 ## Kích hoạt
 Cần notify người chơi, lấy/spawn xe, fuel, hoặc kiểm tra một export qb-core có tồn tại ở bản cài không.
 ## Kiến thức & quy tắc
-- Lấy lõi: `local QBCore = exports['qb-core']:GetCoreObject()`. Danh sách export thật của qb-core nằm trong fxmanifest của qb-core bản cài (mảng `exports`/`server_exports`) — đối chiếu trước khi dùng export ngoài nhóm player/money/inventory/callback.
+- Lấy lõi: `local QBCore = exports['qb-core']:GetCoreObject()`. Kiểm tra export thật bằng cách tìm `exports(` trong source qb-core bản cài (vd `server/exports.lua`).
 - Cách tra hàm trong source qb-core bản cài: tìm định nghĩa trong thư mục server/client của qb-core (thường gồm các file player/functions định nghĩa `QBCore.Functions.*` và method của player object — kiểm tra cấu trúc thư mục thật). Tìm đúng tên (`QBCore.Functions.<tên>`) trước khi gọi.
 - Notify chuẩn QBCore: server `QBCore.Functions.Notify(src, message, type, duration)`; client `QBCore.Functions.Notify(message, type, duration)` — kiểm tra chữ ký/tham số mặc định trong source qb-core bản cài (duration tính theo mili-giây ở các bản phổ biến). Event client `QBCore:Notify` là đường truyền nội bộ tương ứng ở nhiều bản — tên event kiểm tra khi cần phát trực tiếp.
 - Chữ ký Notify khác nhau theo phía chạy (server có `src` đầu tiên, client không có) — gọi sai phía thường cho lỗi khó hiểu; đối chiếu ví dụ trong file này.

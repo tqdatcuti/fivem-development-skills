@@ -14,24 +14,24 @@ description: Phiên bản gộp 1 file của bộ FiveM Development Skills (QBX,
 - [core/fxmanifest/SKILL.md](#core-fxmanifest-skill)
 - [core/lua-development/SKILL.md](#core-lua-development-skill)
 - [core/resource-architecture/SKILL.md](#core-resource-architecture-skill)
+- [frameworks/esx/SKILL.md](#frameworks-esx-skill)
 - [frameworks/esx/callbacks-and-events.md](#frameworks-esx-callbacks-and-events)
 - [frameworks/esx/exports-and-api.md](#frameworks-esx-exports-and-api)
 - [frameworks/esx/inventory.md](#frameworks-esx-inventory)
 - [frameworks/esx/money-and-jobs.md](#frameworks-esx-money-and-jobs)
 - [frameworks/esx/player-management.md](#frameworks-esx-player-management)
-- [frameworks/esx/SKILL.md](#frameworks-esx-skill)
+- [frameworks/qbcore/SKILL.md](#frameworks-qbcore-skill)
 - [frameworks/qbcore/callbacks-and-events.md](#frameworks-qbcore-callbacks-and-events)
 - [frameworks/qbcore/exports-and-api.md](#frameworks-qbcore-exports-and-api)
 - [frameworks/qbcore/inventory.md](#frameworks-qbcore-inventory)
 - [frameworks/qbcore/money-and-jobs.md](#frameworks-qbcore-money-and-jobs)
 - [frameworks/qbcore/player-management.md](#frameworks-qbcore-player-management)
-- [frameworks/qbcore/SKILL.md](#frameworks-qbcore-skill)
+- [frameworks/qbx/SKILL.md](#frameworks-qbx-skill)
 - [frameworks/qbx/callbacks-and-events.md](#frameworks-qbx-callbacks-and-events)
 - [frameworks/qbx/exports-and-api.md](#frameworks-qbx-exports-and-api)
 - [frameworks/qbx/inventory.md](#frameworks-qbx-inventory)
 - [frameworks/qbx/money-and-jobs.md](#frameworks-qbx-money-and-jobs)
 - [frameworks/qbx/player-management.md](#frameworks-qbx-player-management)
-- [frameworks/qbx/SKILL.md](#frameworks-qbx-skill)
 - [integrations/illenium-appearance/SKILL.md](#integrations-illenium-appearance-skill)
 - [integrations/mysql-async/SKILL.md](#integrations-mysql-async-skill)
 - [integrations/ox_inventory/SKILL.md](#integrations-ox-inventory-skill)
@@ -512,6 +512,71 @@ fxmanifest · compatibility
 
 ---
 
+<a id="frameworks-esx-skill"></a>
+
+<!-- src: frameworks/esx/SKILL.md -->
+
+# ESX — ESX Legacy (es_extended)
+## Mục đích
+Điểm vào cho mọi việc trên server chạy ESX Legacy: nhận diện đúng bản Legacy đang cài trước khi dùng bất kỳ API nào, vì API đã khác nhau rõ rệt giữa các bản.
+## Kích hoạt
+Có `es_extended` trong dependency, `getSharedObject`, `ESX.*`, xPlayer, hoặc người dùng nói "ESX".
+## Nhận diện
+- fxmanifest: `dependency 'es_extended'`; đọc `version` trong fxmanifest của **es_extended bản cài** (vd dòng 1.9.x, 1.10.x hay nhánh `legacy` cộng đồng) — quyết định API nào tồn tại (xem cảnh báo version bên dưới).
+- Code: `local ESX = exports['es_extended']:getSharedObject()` (cả client lẫn server đều lấy shared object như vậy ở bản mới; bản rất cũ lấy qua import `'@es_extended/imports.lua'` — kiểm tra resource mẫu trong server).
+- Event/xPlayer mang dấu ESX: `esx:setJob`, phương thức `xPlayer.getJob()`, `ESX.RegisterServerCallback`, `ESX.ShowNotification`, jobs nạp từ **database** (bảng `jobs`, `job_grades`).
+- Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `getSharedObject()`/`ESX.GetPlayerFromId`/`xPlayer.` là ESX; có `QBCore.Functions.`/`exports.qbx_core` là framework khác — đừng suy từ tên thư mục.
+- ⚠️ **Cảnh báo version:** ESX Legacy có nhiều nhánh không tương thích hoàn toàn (1.8.5/1.9.x/1.10.x/`legacy`). Một số API/method mới (`ESX.AwaitServerCallback`, xPlayer trả boolean, `setMeta`) chỉ có ở bản mới; một số pattern cũ (event client callback, export) đã bỏ/đổi ở bản mới. Không bê API từ tài liệu bản khác sang. Đối chiếu bằng chính source `es_extended` + resource mẫu kèm bản cài đó.
+## Kiến thức & quy tắc
+- es_extended 1.16.3 phụ thuộc **`esx_lib`** (khai báo trong `dependencies`; callback của ESX chạy qua `xLib.callback`). `esx_lib` phải được cài và start trước es_extended. Bản cũ hơn không có: đọc fxmanifest của bản đang cài.
+- Player object phía server là **xPlayer** (`ESX.GetPlayerFromId(src)`): tiền nằm trong `xPlayer.accounts` (mảng theo `name`: `money` = tiền mặt, `bank`, `black_money`), job trong `xPlayer.job`, item qua phương thức của xPlayer.
+- Client có bản copy qua `ESX.GetPlayerData()` — chỉ hiển thị; quyết định về tiền/item/job phải đọc lại xPlayer phía server.
+- Event của framework thường có prefix `esx:` (vd `esx:setJob`, `esx:playerLoaded`) — khi nghe một event cụ thể, kiểm tra tên chính xác trong es_extended bản cài, các nhánh fork có thể đổi tên.
+- Inventory mặc định là inventory của ESX (item định nghĩa trong bảng `items` của DB). Nếu server đã thay bằng ox_inventory thì thao tác item qua `exports.ox_inventory`, và một số method inventory của xPlayer có thể bị tắt/đổi hành vi — kiểm tra config `es_extended` bản cài.
+- Notify chuẩn ESX: client `ESX.ShowNotification(...)`; server gửi bằng `TriggerClientEvent('esx:showNotification', src, ...)`. Kiểm tra event này trong es_extended bản cài trước khi dùng (một số bản fork đổi đường truyền).
+- Tiền xã hội (society) nằm ở `esx_society` (event/export riêng của resource đó), không nằm trong xPlayer.accounts.
+- Khác biệt: QBX lấy player qua `exports.qbx_core:GetPlayer` với `player.Functions.*`; QBCore qua `QBCore.Functions.GetPlayer` với `player.Functions.AddMoney(type,...)`. ESX dùng xPlayer với method kiểu `addAccountMoney('bank', n)` — ba hệ không hoán đổi cho nhau.
+## API
+`exports['es_extended']:getSharedObject()`, `ESX.GetPlayerFromId/GetPlayers`, xPlayer methods, `ESX.RegisterServerCallback`, `ESX.RegisterUsableItem`. Chi tiết ở các file con.
+## File con
+| File | Đọc khi |
+|---|---|
+| [player-management.md](#player-management) | Lấy xPlayer, accounts, job, metadata trên ESX |
+| [money-and-jobs.md](#money-and-jobs) | Tiền theo account, black_money, society, jobs+grades trong DB |
+| [inventory.md](#inventory) | Inventory mặc định ESX, usable item, khi đã thay ox_inventory |
+| [callbacks-and-events.md](#callbacks-and-events) | `RegisterServerCallback`, chiều client callback theo version |
+| [exports-and-api.md](#exports-and-api) | Notify, xe/garage của hệ ESX, export của es_extended |
+## Ví dụ
+```lua
+-- server.lua: lấy shared object theo cách chuẩn ESX hiện hành
+local ESX = exports['es_extended']:getSharedObject()
+
+local xPlayer = ESX.GetPlayerFromId(source)
+if not xPlayer then return end
+print(xPlayer.job.name, xPlayer.getAccount('bank').money)
+```
+```lua
+-- client.lua: hiển thị job từ bản copy local
+local ESX = exports['es_extended']:getSharedObject()
+local pd = ESX.GetPlayerData()
+print(pd.job and pd.job.label)
+```
+## Lỗi thường gặp
+- Dùng API của bản 1.10 (vd `ESX.AwaitServerCallback`, method trả boolean) trên bản legacy cũ → lỗi hàm nil lúc runtime.
+- Nhầm tiền mặt là account `cash` (ESX dùng tên `money` cho tiền mặt).
+- Sửa job trong code/config thay vì DB, hoặc sửa DB xong không restart es_extended.
+- Nghe event theo tên đoán (`esx:...`) mà không kiểm tra es_extended bản cài có phát event đó không.
+- Dùng tên event/export của QBCore (`QBCore:Server:...`) trên server ESX.
+## Checklist
+- [ ] Đã đọc `version` trong fxmanifest es_extended bản cài và ghi rõ nhánh Legacy
+- [ ] Mọi API dùng đều đối chiếu với source es_extended (hoặc resource mẫu) của chính bản đó
+- [ ] Đã xác định các file con cần đọc theo bảng trên
+## Tham chiếu
+events-and-callbacks · qbx · qbcore · https://docs.esx-framework.org/ (đối chiếu đúng nhánh Legacy đang cài)
+
+
+---
+
 <a id="frameworks-esx-callbacks-and-events"></a>
 
 <!-- src: frameworks/esx/callbacks-and-events.md -->
@@ -593,7 +658,7 @@ Dùng đúng export tiện ích của ESX (shared object, notify, xe thuộc h�
 Cần thông báo người chơi, lấy/spawn xe, hoặc kiểm tra một export es_extended có tồn tại ở bản cài không.
 ## Kiến thức & quy tắc
 - Lấy framework object: `local ESX = exports['es_extended']:getSharedObject()` — dùng cả client lẫn server ở bản hiện hành. Bản rất cũ dùng import file; kiểm tra resource mẫu của server trước khi chọn cách lấy.
-- Danh sách export thật: đọc fxmanifest của es_extended bản cài (mảng `exports`/`server_exports`) + các hàm `ESX.*` định nghĩa trong source. ⚠️ Giữa các nhánh Legacy (1.8.5/1.9.x/1.10.x/`legacy`) export đã thay đổi: một số hàm mới (vd dạng await, meta helper) không có ở bản cũ, một số pattern cũ đã bị loại ở bản mới. Không chép API từ hướng dẫn bản khác mà không đối chiếu source bản cài.
+- Danh sách export thật: tìm `exports(` và các hàm `ESX.*` trong source es_extended bản cài (không chỉ đọc fxmanifest). API khác nhau giữa các nhánh Legacy.
 - Cách tra API của bản cài trong source es_extended: tìm định nghĩa trong thư mục server/client của es_extended (thường gồm các file functions/classes định nghĩa `ESX.*` và method của xPlayer — kiểm tra cấu trúc thư mục thật của bản cài). Tìm tên hàm chính xác (`function ESX.<tên>` / `ESX.<tên> = function`) trước khi gọi.
 - `ESX.ShowNotification` là API phía **client**; phía server không gọi trực tiếp được mà phải gửi event xuống client (xem API bên dưới). Chữ ký (message, type, length) và đơn vị của length khác nhau theo theme/bản cài — kiểm tra trong es_extended client của bản đó.
 - Notify chuẩn ESX: client `ESX.ShowNotification(message, type, length)` (kiểm tra chữ ký trong es_extended client của bản cài); server gửi xuống bằng `TriggerClientEvent('esx:showNotification', src, message, type, length)` — tên event thuộc es_extended bản cài, kiểm tra khi dùng. Type thường gặp: `'success'`, `'error'`, `'inform'` (tùy theme/bản).
@@ -722,7 +787,7 @@ Thao tác tiền theo account, tiền society và job/grade đúng mô hình ESX
 ## Kích hoạt
 Cộng/trừ tiền, trả lương, đổi job, hoặc đụng tới tiền công ty (`society`) trên ESX.
 ## Kiến thức & quy tắc
-- Accounts của xPlayer: `money` (tiền mặt), `bank`, `black_money` (tùy bản còn account khác). Truy cập: `xPlayer.getAccount('bank').money`, `xPlayer.getMoney()`, `xPlayer.getBank()`.
+- Accounts của xPlayer: `money` (tiền mặt), `bank`, `black_money` (tùy bản còn account khác). Truy cập: `xPlayer.getAccount('bank').money`, `xPlayer.getMoney()`. Không có `xPlayer.getBank()` trong es_extended 1.16.3.
 - Thêm/trừ: tiền mặt `xPlayer.addMoney(n)` / `xPlayer.removeMoney(n)`; account tùy ý `xPlayer.addAccountMoney(name, n)` / `removeAccountMoney(name, n)`; đặt thẳng `xPlayer.setAccountMoney(name, n)` / `setMoney(n)` (bản mới). ⚠️ Giá trị trả về (boolean thành công ở bản mới, không có ở bản cũ) khác nhau theo nhánh Legacy — kiểm tra source es_extended bản cài trước khi dựa vào nó; khi chưa chắc, tự kiểm tra số dư trước/trừ trước rồi mới cấp item.
 - Validate `amount` nguyên dương phía server là bắt buộc (method ESX gốc không tự chặn số âm ở mọi bản).
 - Account với tên lạ: phải được es_extended bản cài nhận diện (danh sách accounts trong config/source của bản đó — kiểm tra); `addAccountMoney` với tên không có trong danh sách có thể không có hiệu lực hoặc lỗi tùy bản.
@@ -740,15 +805,18 @@ Server: `xPlayer.addMoney/removeMoney/addAccountMoney/removeAccountMoney/setAcco
 local ESX = exports['es_extended']:getSharedObject()
 local PRICE, ITEM = 250, 'bread'
 
-local xPlayer = ESX.GetPlayerFromId(source)
-if not xPlayer then return end
-if xPlayer.getMoney() < PRICE then
-    TriggerClientEvent('esx:showNotification', source, 'Không đủ tiền mặt', 'error')
-    return
-end
-
-xPlayer.removeMoney(PRICE)
-xPlayer.addInventoryItem(ITEM, 1)
+RegisterNetEvent('myres:server:buyBread', function()
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if not xPlayer then return end
+    if not xPlayer.canCarryItem(ITEM, 1) then return end
+    if xPlayer.getMoney() < PRICE then
+        TriggerClientEvent('esx:showNotification', src, 'Không đủ tiền mặt', 'error')
+        return
+    end
+    xPlayer.removeMoney(PRICE)
+    xPlayer.addInventoryItem(ITEM, 1)
+end)
 ```
 ```lua
 -- client.lua: nhận job mới chỉ để cập nhật UI (event do es_extended phát)
@@ -789,7 +857,7 @@ Cần job/tiền/định danh của người chơi, hoặc xử lý khi player v
 ## Kiến thức & quy tắc
 - Lấy shared object: `local ESX = exports['es_extended']:getSharedObject()` (bản cũ hơn có thể qua `'@es_extended/imports.lua'` — kiểm tra resource mẫu của server).
 - Server: `ESX.GetPlayerFromId(source)` trả xPlayer hoặc `nil` — luôn kiểm tra trước khi dùng. `ESX.GetPlayers()` trả mảng source/id các player đang online (khác QBX/QBCore dùng bảng theo citizenid).
-- xPlayer: `xPlayer.source`, `xPlayer.identifier` (định danh chính; `xPlayer.getIdentifier()` ở một số bản), `xPlayer.accounts` (mảng phần tử `{ name, label, money }`: `money` = tiền mặt, `bank`, `black_money`), `xPlayer.job` (`name`, `label`, `grade`, `grade_name`, `grade_label`), `xPlayer.getMoney()/getBank()/getAccount(name)`.
+- xPlayer: `xPlayer.source`, `xPlayer.identifier` (định danh chính; `xPlayer.getIdentifier()` ở một số bản), `xPlayer.accounts` (mảng phần tử `{ name, label, money }`: `money` = tiền mặt, `bank`, `black_money`), `xPlayer.job` (`name`, `label`, `grade`, `grade_name`, `grade_label`), `xPlayer.getMoney()/getAccount(name)`.
 - Đọc account theo tên: `xPlayer.getAccount('bank')` trả phần tử account (hoặc nil nếu account không tồn tại trong bản cài) — luôn kiểm tra nil trước khi đọc `.money`.
 - Job: `job.name` là khóa kỹ thuật để so sánh (`'police'`), `job.label`/`grade_label` chỉ hiển thị; `job.grade` là số bậc, `job.grade_name` là tên bậc. So sánh quyền theo `grade` số hoặc `name`, không theo label.
 - Metadata: bản mới có `xPlayer.getMeta(key)` / `xPlayer.setMeta(key, value)` (và `setMetaData` ở một số biến thể) — ⚠️ kiểm tra tên method trong source es_extended bản cài, tên đã đổi giữa các nhánh Legacy.
@@ -801,7 +869,7 @@ Cần job/tiền/định danh của người chơi, hoặc xử lý khi player v
 - So sánh bậc job bằng số (`job.grade`) chịu được việc đổi tên hiển thị của bậc; so theo `grade_name` chỉ nên dùng khi bản cài bảo đảm tên bậc ổn định.
 - Khác biệt: QBX dùng player object `PlayerData` (citizenid + `money{cash,bank}`) và `Functions.SetMetaData`; QBCore có cấu trúc tương tự QBX. ESX dùng xPlayer với `accounts` dạng mảng và tên method hoàn toàn khác.
 ## API
-Server: `ESX.GetPlayerFromId(src)`, `ESX.GetPlayers()`, xPlayer `getMoney/getBank/getAccount/getJob/getIdentifier`, `setJob/setAccountMoney` (xem money-and-jobs.md). Client: `ESX.GetPlayerData()`.
+Server: `ESX.GetPlayerFromId(src)`, `ESX.GetPlayers()`, xPlayer `getMoney/getAccount/getJob/getIdentifier`, `setJob/setAccountMoney` (xem money-and-jobs.md). Client: `ESX.GetPlayerData()`.
 ## Ví dụ
 ```lua
 -- server.lua: đọc xPlayer, kiểm tra job và accounts
@@ -841,66 +909,68 @@ if pd.job then print(pd.job.label) end
 
 ---
 
-<a id="frameworks-esx-skill"></a>
+<a id="frameworks-qbcore-skill"></a>
 
-<!-- src: frameworks/esx/SKILL.md -->
+<!-- src: frameworks/qbcore/SKILL.md -->
 
-# ESX — ESX Legacy (es_extended)
+# QBCore — QB Framework (qb-core)
 ## Mục đích
-Điểm vào cho mọi việc trên server chạy ESX Legacy: nhận diện đúng bản Legacy đang cài trước khi dùng bất kỳ API nào, vì API đã khác nhau rõ rệt giữa các bản.
+Điểm vào cho mọi việc trên server chạy QBCore: lấy lõi bằng `GetCoreObject()`, phân biệt rõ với API QBX native (dù bề mặt rất giống nhau).
 ## Kích hoạt
-Có `es_extended` trong dependency, `getSharedObject`, `ESX.*`, xPlayer, hoặc người dùng nói "ESX".
+Có `qb-core` trong dependency, `GetCoreObject`, `QBCore.Functions.*`, `QBShared`, hoặc người dùng nói "QBCore".
 ## Nhận diện
-- fxmanifest: `dependency 'es_extended'`; đọc `version` trong fxmanifest của **es_extended bản cài** (vd dòng 1.9.x, 1.10.x hay nhánh `legacy` cộng đồng) — quyết định API nào tồn tại (xem cảnh báo version bên dưới).
-- Code: `local ESX = exports['es_extended']:getSharedObject()` (cả client lẫn server đều lấy shared object như vậy ở bản mới; bản rất cũ lấy qua import `'@es_extended/imports.lua'` — kiểm tra resource mẫu trong server).
-- Event/xPlayer mang dấu ESX: `esx:setJob`, phương thức `xPlayer.getJob()`, `ESX.RegisterServerCallback`, `ESX.ShowNotification`, jobs nạp từ **database** (bảng `jobs`, `job_grades`).
-- Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `getSharedObject()`/`ESX.GetPlayerFromId`/`xPlayer.` là ESX; có `QBCore.Functions.`/`exports.qbx_core` là framework khác — đừng suy từ tên thư mục.
-- ⚠️ **Cảnh báo version:** ESX Legacy có nhiều nhánh không tương thích hoàn toàn (1.8.5/1.9.x/1.10.x/`legacy`). Một số API/method mới (`ESX.AwaitServerCallback`, xPlayer trả boolean, `setMeta`) chỉ có ở bản mới; một số pattern cũ (event client callback, export) đã bỏ/đổi ở bản mới. Không bê API từ tài liệu bản khác sang. Đối chiếu bằng chính source `es_extended` + resource mẫu kèm bản cài đó.
+- fxmanifest: `dependency 'qb-core'` (thường kèm `qb-inventory`, `qb-target`...). Đọc `version` trong fxmanifest của qb-core bản cài trước khi dùng API mới (qb-core đã thay đổi một số hàm qua các bản phát hành).
+- Code: `local QBCore = exports['qb-core']:GetCoreObject()`; `QBCore.Functions.GetPlayer(source)`; `QBCore.Shared.Items` / `QBCore.Shared.Jobs`; `QBCore.Functions.Notify(...)`; `exports['qb-inventory']:AddItem(...)`.
+- Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `GetCoreObject()`/`QBCore.Functions.`/`QBShared` là QBCore; có `exports.qbx_core`/`lib.callback` là QBX. Đừng kết luận chỉ bằng tên thư mục chứa chữ "qb".
+- Item định nghĩa trong shared của qb-core (`shared/items.lua` ở bản mới tách file, `shared.lua` ở bản cũ — kiểm tra cấu trúc bản cài); jobs/gangs trong `QBCore.Shared.Jobs`/`QBCore.Shared.Gangs` (shared).
+- ⚠️ Trên server **QBX**, chuỗi `exports['qb-core']`/event `QBCore:...` có thể vẫn chạy vì đó là lớp compat của qbx_core — thấy dấu này không đồng nghĩa server đang chạy qb-core thật. Nhận diện bằng resource `qb-core` trong dependency + fxmanifest của nó, không chỉ bằng cú pháp code.
 ## Kiến thức & quy tắc
-- Player object phía server là **xPlayer** (`ESX.GetPlayerFromId(src)`): tiền nằm trong `xPlayer.accounts` (mảng theo `name`: `money` = tiền mặt, `bank`, `black_money`), job trong `xPlayer.job`, item qua phương thức của xPlayer.
-- Client có bản copy qua `ESX.GetPlayerData()` — chỉ hiển thị; quyết định về tiền/item/job phải đọc lại xPlayer phía server.
-- Event của framework thường có prefix `esx:` (vd `esx:setJob`, `esx:playerLoaded`) — khi nghe một event cụ thể, kiểm tra tên chính xác trong es_extended bản cài, các nhánh fork có thể đổi tên.
-- Inventory mặc định là inventory của ESX (item định nghĩa trong bảng `items` của DB). Nếu server đã thay bằng ox_inventory thì thao tác item qua `exports.ox_inventory`, và một số method inventory của xPlayer có thể bị tắt/đổi hành vi — kiểm tra config `es_extended` bản cài.
-- Notify chuẩn ESX: client `ESX.ShowNotification(...)`; server gửi bằng `TriggerClientEvent('esx:showNotification', src, ...)`. Kiểm tra event này trong es_extended bản cài trước khi dùng (một số bản fork đổi đường truyền).
-- Tiền xã hội (society) nằm ở `esx_society` (event/export riêng của resource đó), không nằm trong xPlayer.accounts.
-- Khác biệt: QBX lấy player qua `exports.qbx_core:GetPlayer` với `player.Functions.*`; QBCore qua `QBCore.Functions.GetPlayer` với `player.Functions.AddMoney(type,...)`. ESX dùng xPlayer với method kiểu `addAccountMoney('bank', n)` — ba hệ không hoán đổi cho nhau.
+- Player object phía server qua `QBCore.Functions.GetPlayer(source)`; `player.PlayerData` tương tự QBX (citizenid, license, money{cash,bank,crypto...}, job, gang, metadata, charinfo) nhưng là object của qb-core, method qua `player.Functions.*`.
+- Client chỉ có copy: `QBCore.Functions.GetPlayerData()` — chỉ hiển thị, quyết định tiền/item/job đọc lại phía server.
+- Inventory mặc định là **qb-inventory** (không phải ox_inventory trừ khi server đã thay): thêm/trừ qua `exports['qb-inventory']:AddItem/RemoveItem` (server), item định nghĩa ở shared của qb-core.
+- Callback hệ QBCore: `QBCore.Functions.CreateCallback` (server, kết thúc bằng `cb(...)`) / `TriggerCallback` (client) — khác hẳn `lib.callback` return-value của QBX/ox_lib.
+- Notify chuẩn: `QBCore.Functions.Notify` (server: kèm source; client: không kèm) và event `QBCore:Notify` phía client — kiểm tra chữ ký trong qb-core bản cài.
+- Mỗi resource tự lấy lõi bằng `GetCoreObject()`; biến global không chia sẻ giữa các resource (mỗi resource một Lua state riêng).
+- Resource QBCore mới nên khai báo `dependency 'qb-core'` để FiveM bảo đảm qb-core khởi động trước; gọi `GetCoreObject()` khi qb-core chưa sẵn sàng cho lỗi khởi động.
+- Đọc `version` trong fxmanifest của qb-core và ghi lại khi nâng cấp; một số hàm tiện ích đã đổi tên/chữ ký giữa các bản phát hành.
+- Khác biệt cốt lõi với QBX: QBX native không có `GetCoreObject`/`QBCore.Shared`/qb-inventory làm mặc định; bề mặt `AddMoney(type, amt, reason)` giống nhau nhưng thuộc framework khác, object lấy từ nguồn khác. Cũng đừng nhầm với ESX (xPlayer + accounts + job trong DB).
 ## API
-`exports['es_extended']:getSharedObject()`, `ESX.GetPlayerFromId/GetPlayers`, xPlayer methods, `ESX.RegisterServerCallback`, `ESX.RegisterUsableItem`. Chi tiết ở các file con.
+`exports['qb-core']:GetCoreObject()`, `QBCore.Functions.GetPlayer/GetPlayers/GetQBPlayers/GetPlayerByCitizenId`, `QBCore.Shared.Items/Jobs/Gangs`, `QBCore.Functions.Notify/CreateCallback/TriggerCallback/CreateUseableItem`.
 ## File con
 | File | Đọc khi |
 |---|---|
-| [player-management.md](#player-management) | Lấy xPlayer, accounts, job, metadata trên ESX |
-| [money-and-jobs.md](#money-and-jobs) | Tiền theo account, black_money, society, jobs+grades trong DB |
-| [inventory.md](#inventory) | Inventory mặc định ESX, usable item, khi đã thay ox_inventory |
-| [callbacks-and-events.md](#callbacks-and-events) | `RegisterServerCallback`, chiều client callback theo version |
-| [exports-and-api.md](#exports-and-api) | Notify, xe/garage của hệ ESX, export của es_extended |
+| [player-management.md](#player-management) | Lấy player object, PlayerData, metadata QBCore |
+| [money-and-jobs.md](#money-and-jobs) | AddMoney/RemoveMoney theo type, SetJob/SetGang, shared Jobs |
+| [inventory.md](#inventory) | qb-inventory mặc định, CreateUseableItem, slot/info |
+| [callbacks-and-events.md](#callbacks-and-events) | CreateCallback/TriggerCallback và chiều client-callback |
+| [exports-and-api.md](#exports-and-api) | Notify, xe/garage/fuel của hệ QB, export tiện ích |
 ## Ví dụ
 ```lua
--- server.lua: lấy shared object theo cách chuẩn ESX hiện hành
-local ESX = exports['es_extended']:getSharedObject()
+-- server.lua: lấy lõi QBCore rồi lấy player
+local QBCore = exports['qb-core']:GetCoreObject()
 
-local xPlayer = ESX.GetPlayerFromId(source)
-if not xPlayer then return end
-print(xPlayer.job.name, xPlayer.getBank())
+local player = QBCore.Functions.GetPlayer(source)
+if not player then return end
+print(player.PlayerData.job.name, player.PlayerData.money.cash)
 ```
 ```lua
--- client.lua: hiển thị job từ bản copy local
-local ESX = exports['es_extended']:getSharedObject()
-local pd = ESX.GetPlayerData()
-print(pd.job and pd.job.label)
+-- client.lua: chỉ đọc hiển thị từ bản copy local
+local QBCore = exports['qb-core']:GetCoreObject()
+local pd = QBCore.Functions.GetPlayerData()
+print(pd.charinfo.firstname)
 ```
 ## Lỗi thường gặp
-- Dùng API của bản 1.10 (vd `ESX.AwaitServerCallback`, method trả boolean) trên bản legacy cũ → lỗi hàm nil lúc runtime.
-- Nhầm tiền mặt là account `cash` (ESX dùng tên `money` cho tiền mặt).
-- Sửa job trong code/config thay vì DB, hoặc sửa DB xong không restart es_extended.
-- Nghe event theo tên đoán (`esx:...`) mà không kiểm tra es_extended bản cài có phát event đó không.
-- Dùng tên event/export của QBCore (`QBCore:Server:...`) trên server ESX.
+- Thấy `exports['qb-core']` trên server QBX (compat) rồi kết luận server chạy QBCore thật.
+- Khai báo item trong `ox_inventory/data/items.lua` trên server QBCore chưa thay inventory.
+- Dùng mẫu `lib.callback` (handler return) với `CreateCallback` của QBCore (handler phải `cb(...)`) → callback treo.
+- Kết luận framework chỉ bằng tên thư mục mà không đọc dependency/fxmanifest thật.
+- Viết code theo mẫu QBX (`lib.callback`, `exports.qbx_core`) trên server QBCore thuần → export/hàm không tồn tại.
 ## Checklist
-- [ ] Đã đọc `version` trong fxmanifest es_extended bản cài và ghi rõ nhánh Legacy
-- [ ] Mọi API dùng đều đối chiếu với source es_extended (hoặc resource mẫu) của chính bản đó
+- [ ] Đã xác nhận resource `qb-core` thật trong dependency + đọc version trong fxmanifest của nó
+- [ ] Đã ghi rõ hệ này là QBCore khi viết code, không lẫn API QBX native
 - [ ] Đã xác định các file con cần đọc theo bảng trên
 ## Tham chiếu
-events-and-callbacks · qbx · qbcore · https://docs.esx-framework.org/ (đối chiếu đúng nhánh Legacy đang cài)
+events-and-callbacks · qbx · esx · https://docs.qbcore.org/
 
 
 ---
@@ -981,7 +1051,7 @@ Tra đúng export tiện ích của qb-core (notify) và các resource hệ QB (
 ## Kích hoạt
 Cần notify người chơi, lấy/spawn xe, fuel, hoặc kiểm tra một export qb-core có tồn tại ở bản cài không.
 ## Kiến thức & quy tắc
-- Lấy lõi: `local QBCore = exports['qb-core']:GetCoreObject()`. Danh sách export thật của qb-core nằm trong fxmanifest của qb-core bản cài (mảng `exports`/`server_exports`) — đối chiếu trước khi dùng export ngoài nhóm player/money/inventory/callback.
+- Lấy lõi: `local QBCore = exports['qb-core']:GetCoreObject()`. Kiểm tra export thật bằng cách tìm `exports(` trong source qb-core bản cài (vd `server/exports.lua`).
 - Cách tra hàm trong source qb-core bản cài: tìm định nghĩa trong thư mục server/client của qb-core (thường gồm các file player/functions định nghĩa `QBCore.Functions.*` và method của player object — kiểm tra cấu trúc thư mục thật). Tìm đúng tên (`QBCore.Functions.<tên>`) trước khi gọi.
 - Notify chuẩn QBCore: server `QBCore.Functions.Notify(src, message, type, duration)`; client `QBCore.Functions.Notify(message, type, duration)` — kiểm tra chữ ký/tham số mặc định trong source qb-core bản cài (duration tính theo mili-giây ở các bản phổ biến). Event client `QBCore:Notify` là đường truyền nội bộ tương ứng ở nhiều bản — tên event kiểm tra khi cần phát trực tiếp.
 - Chữ ký Notify khác nhau theo phía chạy (server có `src` đầu tiên, client không có) — gọi sai phía thường cho lỗi khó hiểu; đối chiếu ví dụ trong file này.
@@ -1050,8 +1120,8 @@ Cần cấp/trừ item, kiểm tra item, hoặc gắn hành động sử dụng 
 - Thao tác phía server qua export của qb-inventory: `exports['qb-inventory']:AddItem(source, item, amount, slot, info)`, `RemoveItem(source, item, amount, slot)`. ⚠️ Chữ ký (thứ tự slot/info, giá trị trả về) thay đổi giữa các bản qb-inventory — kiểm tra source/export của qb-inventory bản cài trước khi dùng; `info` là bảng dữ liệu gắn thêm cho item (độ bền, serial...), phải khớp logic khi remove/đếm theo info.
 - Đếm/kiểm tra: dùng export tra cứu của qb-inventory bản cài (kiểm tra tên trong source, các bản khác nhau đặt tên khác nhau) hoặc tự đếm từ dữ liệu phía server; trừ thành công mới tiến hành bước tiếp theo.
 - Usable item: `QBCore.Functions.CreateUseableItem(itemName, function(source, item) ... end)` — đăng ký phía **server**; callback phải validate lại (item còn trong túi, trạng thái player) rồi mới trừ/áp dụng hiệu ứng. Điều kiện cho phép dùng (chết đội, bị còng...) nằm trong logic callback/inventory bản cài — kiểm tra.
-- Hiển thị nhận item phía client của qb-inventory qua event itembox (`inventory:client:ItemBox` ở các bản phổ biến) — kiểm tra tên event trong qb-inventory bản cài trước khi phát từ client.
-- Nếu server QBCore đã thay bằng ox_inventory thì ngược lại: dùng `exports.ox_inventory:*` + items.lua (xem qbx/inventory.md) và không dùng `CreateUseableItem` kiểu qb-inventory.
+- Hiển thị nhận item: `TriggerClientEvent('qb-inventory:client:ItemBox', src, itemData, 'add', amount)` (qb-inventory 2.2.3). Bản cũ dùng tên khác: kiểm tra source.
+- ox_inventory 2.48.3 **không có bridge QBCore** (chỉ `esx`, `qbx`, `ox`, `nd`). Không đề xuất thay qb-inventory bằng ox_inventory trên QBCore. Nếu server đã dùng bản fork hoặc bản cũ có hỗ trợ, đọc source của chính bản đó.
 - Đọc entry item trong `QBCore.Shared.Items` trước khi cấp số lượng lớn: `weight`/`unique` trong entry quyết định túi có chứa được và cách item xếp chồng.
 - Khác biệt: QBX mặc định ox_inventory (metadata gắn qua AddItem(src,name,count,metadata), item ở `data/items.lua`); ESX mặc định item trong DB + method xPlayer. Trên QBCore thuần, bộ ba khái niệm slot/info + `Shared.Items` + `CreateUseableItem` là của qb-inventory/qb-core.
 ## API
@@ -1231,68 +1301,67 @@ end
 
 ---
 
-<a id="frameworks-qbcore-skill"></a>
+<a id="frameworks-qbx-skill"></a>
 
-<!-- src: frameworks/qbcore/SKILL.md -->
+<!-- src: frameworks/qbx/SKILL.md -->
 
-# QBCore — QB Framework (qb-core)
+# QBX — Qbox Framework (qbx_core)
 ## Mục đích
-Điểm vào cho mọi việc trên server chạy QBCore: lấy lõi bằng `GetCoreObject()`, phân biệt rõ với API QBX native (dù bề mặt rất giống nhau).
+Điểm vào cho mọi việc trên server chạy Qbox: phân biệt API QBX native với lớp compat QBCore-legacy, tránh gọi nhầm hệ.
 ## Kích hoạt
-Có `qb-core` trong dependency, `GetCoreObject`, `QBCore.Functions.*`, `QBShared`, hoặc người dùng nói "QBCore".
+Có `qbx_core` trong dependency, `exports.qbx_core`, `lib.*` (ox_lib), hoặc người dùng nói "QBX"/"Qbox".
 ## Nhận diện
-- fxmanifest: `dependency 'qb-core'` (thường kèm `qb-inventory`, `qb-target`...). Đọc `version` trong fxmanifest của qb-core bản cài trước khi dùng API mới (qb-core đã thay đổi một số hàm qua các bản phát hành).
-- Code: `local QBCore = exports['qb-core']:GetCoreObject()`; `QBCore.Functions.GetPlayer(source)`; `QBCore.Shared.Items` / `QBCore.Shared.Jobs`; `QBCore.Functions.Notify(...)`; `exports['qb-inventory']:AddItem(...)`.
-- Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `GetCoreObject()`/`QBCore.Functions.`/`QBShared` là QBCore; có `exports.qbx_core`/`lib.callback` là QBX. Đừng kết luận chỉ bằng tên thư mục chứa chữ "qb".
-- Item định nghĩa trong shared của qb-core (`shared/items.lua` ở bản mới tách file, `shared.lua` ở bản cũ — kiểm tra cấu trúc bản cài); jobs/gangs trong `QBCore.Shared.Jobs`/`QBCore.Shared.Gangs` (shared).
-- ⚠️ Trên server **QBX**, chuỗi `exports['qb-core']`/event `QBCore:...` có thể vẫn chạy vì đó là lớp compat của qbx_core — thấy dấu này không đồng nghĩa server đang chạy qb-core thật. Nhận diện bằng resource `qb-core` trong dependency + fxmanifest của nó, không chỉ bằng cú pháp code.
+- fxmanifest: `dependency 'qbx_core'` và thường thêm `'ox_lib'`, `'ox_inventory'`; đọc `version` trong fxmanifest của chính qbx_core trước khi dùng API mới.
+- Code: `exports.qbx_core:GetPlayer(source)` (server), `exports.qbx_core:GetPlayerData()` (client), `lib.callback`, `lib.notify`, `exports.ox_inventory`.
+- Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `exports.qbx_core`/`lib.callback` là QBX native; chỉ có `exports['qb-core']`/`QBCore.Functions.*` là script QBCore đang chạy qua compat (xem exports-and-api.md).
+- Jobs/gangs định nghĩa trong shared của qbx_core (thường `shared/jobs.lua`, `shared/gangs.lua` — kiểm tra cấu trúc bản cài, không giả định đường dẫn).
+- ⚠️ Resource cũ dùng `exports['qb-core']:GetCoreObject()` / `QBCore.Functions.*` / event `QBCore:Server:...` trên server QBX thường là **lớp compat** do qbx_core cung cấp để chạy script QBCore cũ. Compat có thể thiếu một số hàm hoặc đổi chữ ký: ưu tiên API native `exports.qbx_core:...`, chỉ dùng compat khi resource đích thật sự là script QBCore chưa migrate.
+- Kiểm tra export thật của bản cài bằng cách tìm `exports('` trong source qbx_core (qbx_core khai báo export trong code, không phải mảng trong fxmanifest).
 ## Kiến thức & quy tắc
-- Player object phía server qua `QBCore.Functions.GetPlayer(source)`; `player.PlayerData` tương tự QBX (citizenid, license, money{cash,bank,crypto...}, job, gang, metadata, charinfo) nhưng là object của qb-core, method qua `player.Functions.*`.
-- Client chỉ có copy: `QBCore.Functions.GetPlayerData()` — chỉ hiển thị, quyết định tiền/item/job đọc lại phía server.
-- Inventory mặc định là **qb-inventory** (không phải ox_inventory trừ khi server đã thay): thêm/trừ qua `exports['qb-inventory']:AddItem/RemoveItem` (server), item định nghĩa ở shared của qb-core.
-- Callback hệ QBCore: `QBCore.Functions.CreateCallback` (server, kết thúc bằng `cb(...)`) / `TriggerCallback` (client) — khác hẳn `lib.callback` return-value của QBX/ox_lib.
-- Notify chuẩn: `QBCore.Functions.Notify` (server: kèm source; client: không kèm) và event `QBCore:Notify` phía client — kiểm tra chữ ký trong qb-core bản cài.
-- Mỗi resource tự lấy lõi bằng `GetCoreObject()`; biến global không chia sẻ giữa các resource (mỗi resource một Lua state riêng).
-- Resource QBCore mới nên khai báo `dependency 'qb-core'` để FiveM bảo đảm qb-core khởi động trước; gọi `GetCoreObject()` khi qb-core chưa sẵn sàng cho lỗi khởi động.
-- Đọc `version` trong fxmanifest của qb-core và ghi lại khi nâng cấp; một số hàm tiện ích đã đổi tên/chữ ký giữa các bản phát hành.
-- Khác biệt cốt lõi với QBX: QBX native không có `GetCoreObject`/`QBCore.Shared`/qb-inventory làm mặc định; bề mặt `AddMoney(type, amt, reason)` giống nhau nhưng thuộc framework khác, object lấy từ nguồn khác. Cũng đừng nhầm với ESX (xPlayer + accounts + job trong DB).
+- QBX xây trên **ox_lib**: callback, notify, menu, zone, table... dùng `lib.*` trước khi nghĩ tới API framework riêng.
+- Inventory mặc định là **ox_inventory**; item định nghĩa ở ox_inventory (`data/items.lua`), không nằm trong qbx_core.
+- Player object chỉ tồn tại phía server; client chỉ có bản copy qua `GetPlayerData()` — quyết định về tiền/item/job luôn đọc lại phía server.
+- Tên event/callback native của QBX thường dạng `qbx_core:...`; dạng `QBCore:...` là compat. Giữ nguyên tên đã có trong resource đang sửa, không tự đổi hàng loạt.
+- Resource QBX thường khai báo dependency `ox_lib` để FiveM start đúng thứ tự; thiếu dependency này là lỗi khởi động phổ biến khi tạo resource mới.
+- Resource QBX mới nên khai báo `dependency` gồm `qbx_core` và (nếu dùng `lib.*`) `ox_lib` để FiveM bảo đảm thứ tự khởi động.
+- Khi một API không rõ có tồn tại ở bản cài hay không, tìm định nghĩa của nó trong thư mục source của `qbx_core`/`ox_lib` thay vì đoán theo tài liệu bản khác.
+- Đọc `version` trong fxmanifest của `qbx_core` và ghi lại khi nâng cấp; sau mỗi lần nâng cấp framework nên rà lại các export đã dùng trong resource của mình.
+- Khác biệt nhanh: ESX lấy object bằng `getSharedObject()` và xPlayer; QBCore lấy bằng `GetCoreObject()` — cả hai đều KHÔNG đúng trên QBX native (trừ khi qua lớp compat).
 ## API
-`exports['qb-core']:GetCoreObject()`, `QBCore.Functions.GetPlayer/GetPlayers/GetQBPlayers/GetPlayerByCitizenId`, `QBCore.Shared.Items/Jobs/Gangs`, `QBCore.Functions.Notify/CreateCallback/TriggerCallback/CreateUseableItem`.
+`exports.qbx_core:GetPlayer/GetPlayerByCitizenId/GetPlayerByUserId` (server), `exports.qbx_core:GetPlayerData` (client), `lib.callback`, `lib.notify`, `exports.ox_inventory:*`. Chi tiết ở các file con.
 ## File con
 | File | Đọc khi |
 |---|---|
-| [player-management.md](#player-management) | Lấy player object, PlayerData, metadata QBCore |
-| [money-and-jobs.md](#money-and-jobs) | AddMoney/RemoveMoney theo type, SetJob/SetGang, shared Jobs |
-| [inventory.md](#inventory) | qb-inventory mặc định, CreateUseableItem, slot/info |
-| [callbacks-and-events.md](#callbacks-and-events) | CreateCallback/TriggerCallback và chiều client-callback |
-| [exports-and-api.md](#exports-and-api) | Notify, xe/garage/fuel của hệ QB, export tiện ích |
+| [player-management.md](#player-management) | Lấy player object, đọc/ghi PlayerData, metadata |
+| [money-and-jobs.md](#money-and-jobs) | Tiền (cash/bank), SetJob/SetGang, trừ tiền an toàn |
+| [inventory.md](#inventory) | ox_inventory mặc định, usable item |
+| [callbacks-and-events.md](#callbacks-and-events) | `lib.callback` hai chiều, event native vs compat |
+| [exports-and-api.md](#exports-and-api) | Notify, spawn xe, danh sách export, lớp compat QBCore |
 ## Ví dụ
 ```lua
--- server.lua: lấy lõi QBCore rồi lấy player
-local QBCore = exports['qb-core']:GetCoreObject()
-
-local player = QBCore.Functions.GetPlayer(source)
+-- server.lua: lấy player QBX native, không qua lớp compat
+local player = exports.qbx_core:GetPlayer(source)
 if not player then return end
-print(player.PlayerData.job.name, player.PlayerData.money.cash)
+local jobName = player.PlayerData.job.name
 ```
 ```lua
--- client.lua: chỉ đọc hiển thị từ bản copy local
-local QBCore = exports['qb-core']:GetCoreObject()
-local pd = QBCore.Functions.GetPlayerData()
-print(pd.charinfo.firstname)
+-- client.lua: thông báo bằng ox_lib, không dùng QBCore.Functions.Notify
+lib.notify({ title = 'Thông báo', description = 'Đã nhận việc', type = 'success' })
 ```
 ## Lỗi thường gặp
-- Thấy `exports['qb-core']` trên server QBX (compat) rồi kết luận server chạy QBCore thật.
-- Khai báo item trong `ox_inventory/data/items.lua` trên server QBCore chưa thay inventory.
-- Dùng mẫu `lib.callback` (handler return) với `CreateCallback` của QBCore (handler phải `cb(...)`) → callback treo.
-- Kết luận framework chỉ bằng tên thư mục mà không đọc dependency/fxmanifest thật.
-- Viết code theo mẫu QBX (`lib.callback`, `exports.qbx_core`) trên server QBCore thuần → export/hàm không tồn tại.
+- Dùng `exports['qb-core']:GetCoreObject()` cho tính năng mới trên QBX rồi gặp hàm không tồn tại/đổi chữ ký ở lớp compat.
+- Gọi `GetPlayer`/`AddMoney` phía client (chỉ có phía server).
+- Sửa item trong shared của qbx_core thay vì ox_inventory (`data/items.lua`).
+- Tin số tiền đọc được từ `GetPlayerData()` phía client để quyết định thưởng/phạt.
+- Kết luận framework chỉ bằng tên thư mục resource chứa chữ "qb" mà không đọc fxmanifest/dependency thật.
+- Viết code mới theo mẫu QBCore rồi chạy qua compat mà không ghi chú migrate dở → khi bản qbx_core mới đổi hành vi compat là hỏng lặng.
 ## Checklist
-- [ ] Đã xác nhận resource `qb-core` thật trong dependency + đọc version trong fxmanifest của nó
-- [ ] Đã ghi rõ hệ này là QBCore khi viết code, không lẫn API QBX native
+- [ ] Đã đọc `version` + danh sách export trong fxmanifest của qbx_core bản cài
+- [ ] Tính năng mới dùng `exports.qbx_core` + `lib.*`, không dùng compat QBCore
+- [ ] Dependency `ox_lib` đã khai báo trong fxmanifest khi dùng `lib.*`
 - [ ] Đã xác định các file con cần đọc theo bảng trên
 ## Tham chiếu
-events-and-callbacks · qbx · esx · https://docs.qbcore.org/
+events-and-callbacks · exports-and-dependencies · esx · qbcore · https://docs.qbox.re/
 
 
 ---
@@ -1373,7 +1442,7 @@ Tra đúng export native của qbx_core/ox_lib cho các việc phụ trợ (thô
 ## Kích hoạt
 Cần notify người chơi, spawn/đỗ xe, fuel, hoặc thắc mắc một export `qb-core` cũ có dùng được trên QBX không.
 ## Kiến thức & quy tắc
-- Nguồn sự thật cho export: mảng `client_exports`/`server_exports` trong fxmanifest của qbx_core bản đang cài. Đọc file đó trước khi dùng bất kỳ export nào ngoài nhóm đã nêu ở các file con (player/money/inventory).
+- Nguồn sự thật cho export: tìm `exports('` trong source qbx_core bản đang cài trước khi dùng export ngoài nhóm đã nêu ở các file con.
 - Export phía server chỉ gọi được từ server, export client chỉ từ client — gọi sai phía cho lỗi export không tồn tại khó hiểu; đối chiếu mảng export trong fxmanifest.
 - Trước khi gọi export của một resource khác, kiểm tra resource đó đã `started` (`GetResourceState(name) == 'started'` phía server) — gọi export của resource chưa khởi động xong cho lỗi khó hiểu ở lúc boot.
 - Client lấy PlayerData copy: `exports.qbx_core:GetPlayerData()` — chỉ để hiển thị/điều kiện UI, không làm căn cứ logic tiền/item.
@@ -1443,7 +1512,7 @@ Cần cấp item, kiểm tra người chơi có item không, trừ item khi ch�
 - `AddItem`/`RemoveItem` ở các bản ox_inventory gần đây trả boolean thành công — kiểm tra trong source ox_inventory bản cài trước khi dựa vào giá trị trả về; chưa chắc thì đếm lại số lượng sau thao tác.
 - Metadata là bảng tùy ý gắn vào item (vd độ bền, serial) — so sánh/remove theo metadata phải khớp chính xác; item thường bỏ qua metadata. Item khai báo `unique` (không chồng chất) thì mỗi instance có metadata riêng, đếm theo tên thô sẽ sai nghĩa.
 - Resource dùng trực tiếp ox_inventory nên khai báo dependency trong fxmanifest để FiveM start ox_inventory trước, tránh lỗi export chưa sẵn sàng lúc khởi động.
-- Usable item: với ox_inventory thuần, khai báo callback trong chính entry item ở `items.lua` (export phía client/server). QBX có thể expose `exports.qbx_core:CreateUseableItem(name, cb)` dạng tương thích QBCore — ⚠️ **kiểm tra trong source qbx_core bản cài trước khi dùng** (tìm định nghĩa export này); nếu không có, dùng cơ chế items.lua của ox_inventory, không tự bịa. Server callback của usable item vẫn phải validate lại (số lượng, trạng thái) phía server.
+- Usable item: `exports.qbx_core:CreateUseableItem(name, cb)` có trong qbx_core 1.24.1 và bridge qbx của ox_inventory gọi tới nó. Cách khác: khai báo `server.export` / `client.export` trong entry item ở `items.lua`. Callback server vẫn phải validate lại.
 - Mở giao diện inventory/stash phía client qua export của ox_inventory (`exports.ox_inventory:openInventory(...)` — kiểm tra chữ ký bản cài); quyền mở stash đặt phía server khi đăng ký stash.
 - Thứ tự khởi động: ox_inventory phải `started` trước khi resource mình gọi export của nó; khai báo `dependency 'ox_inventory'` trong fxmanifest thay vì tự `Wait` phỏng đoán.
 - `weight` của item trong items.lua ảnh hưởng tổng trọng lượng mang theo; cấp item số lượng lớn không kiểm tra giới hạn có thể bị ox_inventory từ chối.
@@ -1568,7 +1637,7 @@ Lấy đúng player object theo source/citizenid, đọc PlayerData, ghi metadat
 Cần job/gang/tiền/identifier của một người chơi, hoặc xử lý khi player load vào server.
 ## Kiến thức & quy tắc
 - Server: `exports.qbx_core:GetPlayer(source)` trả player object hoặc `nil` (chưa load xong/chưa vào game) — luôn kiểm tra `nil` trước khi đọc tiếp.
-- Tra theo định danh: `GetPlayerByCitizenId(cid)`; `GetPlayerByAccountId(id)` — kiểm tra tên export này trong fxmanifest/source qbx_core của bản cài trước khi dùng (có bản đổi tên).
+- Tra theo định danh: `GetPlayerByCitizenId(cid)`, `GetPlayerByUserId(userId)`, `GetPlayerByPhone(number)`.
 - `player.PlayerData` gồm: `citizenid`, `license`, `job` (`name`, `label`, `grade` gồm `name`/`level`, `payment`, `onduty`), `gang` (cấu trúc tương tự job), `money` (`cash`, `bank`, ...), `metadata`, `charinfo` (`firstname`, `lastname`, `birthdate`, `nationality`, `gender`, ...). Danh sách money type/metadata key tùy config bản cài — kiểm tra shared config, không liệt kê cứng.
 - `job.grade.level` là số bậc dùng cho so sánh quyền/lương; `job.grade.name` là tên bậc; `job.label` chỉ để hiển thị. Đừng so chuỗi theo `label` (UI text có thể đổi).
 - Client chỉ có bản copy: `exports.qbx_core:GetPlayerData()` (và biến dùng sẵn nếu resource đã cache). Bản copy có thể stale 1 nhịp; data tiền/item/job để quyết định logic phải lấy lại phía server.
@@ -1580,7 +1649,7 @@ Cần job/gang/tiền/identifier của một người chơi, hoặc xử lý khi
 - Metadata do resource mình đặt nên đặt prefix rõ ràng (vd `myres_flag`) để tránh đụng metadata hệ thống của qbx_core (`hunger`, `thirst`, ...).
 - Khác biệt: ESX dùng `ESX.GetPlayerFromId(src)` trả xPlayer với `getJob()`/`accounts`; QBCore gói vào `QBCore.Functions.GetPlayer(src)` — QBX native không có hai API đó (chỉ có qua lớp compat, khi chạy trên QBX).
 ## API
-Server: `exports.qbx_core:GetPlayer(source)`, `GetPlayerByCitizenId(cid)`, `GetPlayerByAccountId(id)`, `player.Functions.SetMetaData(k, v)`.
+Server: `exports.qbx_core:GetPlayer(source)`, `GetPlayerByCitizenId(cid)`, `GetPlayerByUserId(userId)`, `player.Functions.SetMetaData(k, v)`.
 Client: `exports.qbx_core:GetPlayerData()`.
 ## Ví dụ
 ```lua
@@ -1617,71 +1686,6 @@ print(pd.job.label, pd.gang and pd.gang.label)
 - [ ] Đã kiểm tra tên export + event loaded trong qbx_core bản cài
 ## Tham chiếu
 [SKILL.md](#skill) · [money-and-jobs.md](#money-and-jobs) · events-and-callbacks · https://docs.qbox.re/
-
-
----
-
-<a id="frameworks-qbx-skill"></a>
-
-<!-- src: frameworks/qbx/SKILL.md -->
-
-# QBX — Qbox Framework (qbx_core)
-## Mục đích
-Điểm vào cho mọi việc trên server chạy Qbox: phân biệt API QBX native với lớp compat QBCore-legacy, tránh gọi nhầm hệ.
-## Kích hoạt
-Có `qbx_core` trong dependency, `exports.qbx_core`, `lib.*` (ox_lib), hoặc người dùng nói "QBX"/"Qbox".
-## Nhận diện
-- fxmanifest: `dependency 'qbx_core'` và thường thêm `'ox_lib'`, `'ox_inventory'`; đọc `version` trong fxmanifest của chính qbx_core trước khi dùng API mới.
-- Code: `exports.qbx_core:GetPlayer(source)` (server), `exports.qbx_core:GetPlayerData()` (client), `lib.callback`, `lib.notify`, `exports.ox_inventory`.
-- Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `exports.qbx_core`/`lib.callback` là QBX native; chỉ có `exports['qb-core']`/`QBCore.Functions.*` là script QBCore đang chạy qua compat (xem exports-and-api.md).
-- Jobs/gangs định nghĩa trong shared của qbx_core (thường `shared/jobs.lua`, `shared/gangs.lua` — kiểm tra cấu trúc bản cài, không giả định đường dẫn).
-- ⚠️ Resource cũ dùng `exports['qb-core']:GetCoreObject()` / `QBCore.Functions.*` / event `QBCore:Server:...` trên server QBX thường là **lớp compat** do qbx_core cung cấp để chạy script QBCore cũ. Compat có thể thiếu một số hàm hoặc đổi chữ ký: ưu tiên API native `exports.qbx_core:...`, chỉ dùng compat khi resource đích thật sự là script QBCore chưa migrate.
-- Kiểm tra danh sách export thật của bản cài trong fxmanifest của qbx_core (mảng `server_exports`/`client_exports`) thay vì tin trí nhớ.
-## Kiến thức & quy tắc
-- QBX xây trên **ox_lib**: callback, notify, menu, zone, table... dùng `lib.*` trước khi nghĩ tới API framework riêng.
-- Inventory mặc định là **ox_inventory**; item định nghĩa ở ox_inventory (`data/items.lua`), không nằm trong qbx_core.
-- Player object chỉ tồn tại phía server; client chỉ có bản copy qua `GetPlayerData()` — quyết định về tiền/item/job luôn đọc lại phía server.
-- Tên event/callback native của QBX thường dạng `qbx_core:...`; dạng `QBCore:...` là compat. Giữ nguyên tên đã có trong resource đang sửa, không tự đổi hàng loạt.
-- Resource QBX thường khai báo dependency `ox_lib` để FiveM start đúng thứ tự; thiếu dependency này là lỗi khởi động phổ biến khi tạo resource mới.
-- Resource QBX mới nên khai báo `dependency` gồm `qbx_core` và (nếu dùng `lib.*`) `ox_lib` để FiveM bảo đảm thứ tự khởi động.
-- Khi một API không rõ có tồn tại ở bản cài hay không, tìm định nghĩa của nó trong thư mục source của `qbx_core`/`ox_lib` thay vì đoán theo tài liệu bản khác.
-- Đọc `version` trong fxmanifest của `qbx_core` và ghi lại khi nâng cấp; sau mỗi lần nâng cấp framework nên rà lại các export đã dùng trong resource của mình.
-- Khác biệt nhanh: ESX lấy object bằng `getSharedObject()` và xPlayer; QBCore lấy bằng `GetCoreObject()` — cả hai đều KHÔNG đúng trên QBX native (trừ khi qua lớp compat).
-## API
-`exports.qbx_core:GetPlayer/GetPlayerByCitizenId/GetPlayerByAccountId` (server), `exports.qbx_core:GetPlayerData` (client), `lib.callback`, `lib.notify`, `exports.ox_inventory:*`. Chi tiết ở các file con.
-## File con
-| File | Đọc khi |
-|---|---|
-| [player-management.md](#player-management) | Lấy player object, đọc/ghi PlayerData, metadata |
-| [money-and-jobs.md](#money-and-jobs) | Tiền (cash/bank), SetJob/SetGang, trừ tiền an toàn |
-| [inventory.md](#inventory) | ox_inventory mặc định, usable item |
-| [callbacks-and-events.md](#callbacks-and-events) | `lib.callback` hai chiều, event native vs compat |
-| [exports-and-api.md](#exports-and-api) | Notify, spawn xe, danh sách export, lớp compat QBCore |
-## Ví dụ
-```lua
--- server.lua: lấy player QBX native, không qua lớp compat
-local player = exports.qbx_core:GetPlayer(source)
-if not player then return end
-local jobName = player.PlayerData.job.name
-```
-```lua
--- client.lua: thông báo bằng ox_lib, không dùng QBCore.Functions.Notify
-lib.notify({ title = 'Thông báo', description = 'Đã nhận việc', type = 'success' })
-```
-## Lỗi thường gặp
-- Dùng `exports['qb-core']:GetCoreObject()` cho tính năng mới trên QBX rồi gặp hàm không tồn tại/đổi chữ ký ở lớp compat.
-- Gọi `GetPlayer`/`AddMoney` phía client (chỉ có phía server).
-- Sửa item trong shared của qbx_core thay vì ox_inventory (`data/items.lua`).
-- Tin số tiền đọc được từ `GetPlayerData()` phía client để quyết định thưởng/phạt.
-- Kết luận framework chỉ bằng tên thư mục resource chứa chữ "qb" mà không đọc fxmanifest/dependency thật.
-- Viết code mới theo mẫu QBCore rồi chạy qua compat mà không ghi chú migrate dở → khi bản qbx_core mới đổi hành vi compat là hỏng lặng.
-## Checklist
-- [ ] Đã đọc `version` + danh sách export trong fxmanifest của qbx_core bản cài
-- [ ] Tính năng mới dùng `exports.qbx_core` + `lib.*`, không dùng compat QBCore
-- [ ] Dependency `ox_lib` đã khai báo trong fxmanifest khi dùng `lib.*`
-- [ ] Đã xác định các file con cần đọc theo bảng trên
-## Tham chiếu
-events-and-callbacks · exports-and-dependencies · esx · qbcore · https://docs.qbox.re/
 
 
 ---
@@ -1836,16 +1840,16 @@ Quản lý đồ của người chơi phía server: cộng/trừ/đếm item, m�
 ## Kiến thức & quy tắc
 
 - Mọi thao tác cộng/trừ item **phải ở server** qua export. Client gửi yêu cầu (event/callback) kèm tên item/số lượng là gợi ý; server tự kiểm tra số lượng hiện có qua `GetItemCount` rồi mới `RemoveItem` (chống dup bằng cách trừ trước, cộng sau và kiểm tra giá trị trả về).
-- **Metadata** là bảng gắn theo từng item cụ thể (vd giấy tờ có tên người ký): truyền khi `AddItem`, đọc lại qua `Search`/`GetPlayerInventory`. Metadata phải là dữ liệu serialisable, không chứa function.
+- **Metadata** là bảng gắn theo từng item cụ thể (vd giấy tờ có tên người ký): truyền khi `AddItem`, đọc lại qua `Search`/`GetInventoryItems`. Metadata phải là dữ liệu serialisable, không chứa function.
 - Usable item khai báo trong `data/items.lua` của ox_inventory: mục `consume` (số lượng trừ khi dùng, `false`-ish tuỳ version cho không trừ) và `client = { event = '...' }` để bắn event client khi dùng, hoặc `server = { export = 'resource.function' }` để server chạy handler `(event, item, inventory, slot, data)`. Kiểm tra khai báo đúng cú pháp trong bản ox_inventory cài trên server.
-- Stash: khai báo bằng `RegisterStash(...)` phía server (hoặc bảng stash có sẵn trong ox_inventory) rồi mở bằng `OpenInventory` loại `'stash'`; người chơi chỉ mở được stash hợp lệ khoảng cách trong ox_inventory kiểm tra phía server.
+- Stash: khai báo bằng `RegisterStash(...)` phía server (hoặc bảng stash có sẵn trong ox_inventory) rồi mở từ client bằng `openInventory('stash', id)` hoặc từ server bằng `forceOpenInventory(playerId, 'stash', id)` (bỏ qua thao tác của người chơi: tự kiểm quyền và khoảng cách trước); người chơi chỉ mở được stash hợp lệ khoảng cách trong ox_inventory kiểm tra phía server.
 - Shop: bản mới khai báo bằng `RegisterShop({...})` phía server (giá, tiền tệ, nhóm nghề); bản cũ chỉ khai trong `data/shops.lua` của ox_inventory. Kiểm tra bản đang cài hỗ trợ cách nào.
-- Event phía client/export dùng kèm: `ox_inventory:usedItem` (client, khi dùng item) và `ox_inventory:forceOpenInventoryControl` — kiểm tra tham số trong source ox_inventory của version cài, không giả định cố định.
+- Event phía client/export dùng kèm: `ox_inventory:usedItem` (client, khi dùng item) — kiểm tra tham số trong source ox_inventory của version cài, không giả định cố định.
 - **Item hooks server**: cơ chế hook đăng ký phía server (vd qua export đăng ký hook trong source) đổi theo version và không có một export `ServerItems` chuẩn thống nhất ở mọi bản — kiểm tra `registerHook`/hook trong source ox_inventory đang cài trước khi dựa vào.
 
 ## API
 
-`exports.ox_inventory:AddItem(source, name, count, metadata?, slot?)`, `RemoveItem(source, name, count, metadata?, slot?)`, `GetItemCount(source, name, metadata?)`, `Search(source, searchType, items?)`, `GetPlayerInventory(source)`, `OpenInventory(source, type, id?, data?)`, `RegisterStash(...)`, `RegisterShop({...})`. Tham số chính xác từng hàm: đối chiếu `exports.lua`/`server.lua` trong ox_inventory version trên server.
+`exports.ox_inventory:AddItem(source, name, count, metadata?, slot?)`, `RemoveItem(source, name, count, metadata?, slot?)`, `GetItemCount(source, name, metadata?)`, `Search(source, searchType, items?)`, `GetInventoryItems(source)`, `forceOpenInventory(playerId, type, data)`, `RegisterStash(...)`, `RegisterShop({...})`. Tham số chính xác từng hàm: đối chiếu `exports.lua`/`server.lua` trong ox_inventory version trên server.
 
 ## Ví dụ
 
@@ -1870,8 +1874,13 @@ end)
 -- server.lua: đăng ký stash riêng cho đồn cảnh sát
 exports.ox_inventory:RegisterStash('policeLocker', 'Tủ đồ đồn', 60, 500000, false, { police = 0 })
 
--- server.lua: mở stash (kiểm tra chữ ký OpenInventory trong version cài; truyền kèm id stash)
-exports.ox_inventory:OpenInventory(src, 'stash', 'policeLocker')
+-- server.lua: mở stash từ server, tự kiểm job trước
+lib.addCommand('policelocker', { help = 'Mở tủ đồ đồn' }, function(source)
+    local player = exports.qbx_core:GetPlayer(source)
+    if not player or player.PlayerData.job.name ~= 'police' then return end
+    -- thêm kiểm tra khoảng cách tới tủ đồ theo config của server
+    exports.ox_inventory:forceOpenInventory(source, 'stash', 'policeLocker')
+end)
 ```
 
 Khai báo usable item (`ox_inventory/data/items.lua` trên server bạn quản lý):
@@ -3366,7 +3375,7 @@ Resource gốc dùng `es_extended`/`ESX.`, đích là `qbx_core`. Đã đọc fr
 | Callback | `ESX.RegisterServerCallback(n, function(src, cb, ...) cb(x) end)` | `lib.callback.register(n, function(src, ...) return x end)` | Đổi `cb(x)` → `return x`; chiều gọi client đổi theo |
 | Notification | `ESX.ShowNotification(msg)` / `TriggerEvent('esx:showNotification')` | `lib.notify({ description = msg })` hoặc `Player.Functions.Notify` (cần kiểm tra bản core) | Chọn đúng cơ chế thông báo server đích đang dùng |
 | Database | `MySQL.query('SELECT ... FROM users ...')` (tuỳ resource) | oxmysql với schema QBX (`players`, `player_vehicles`...) | Map tên bảng/cột; **không** giữ bảng ESX trên DB QBX |
-| Usable item | `ESX.RegisterUsableItem(name, function(src) ... end)` | `exports.qbx_core`/`QBCore.Functions.CreateUseableItem` (compat) hoặc export của ox_inventory `RegisterUsableItem` | Kiểm tra API usable-item bản đích; giữ tên item |
+| Usable item | `ESX.RegisterUsableItem(name, function(src) ... end)` | Đăng ký qua framework (`exports.qbx_core:CreateUseableItem`) hoặc `server.export` trong `items.lua` của ox_inventory | Kiểm tra API usable-item bản đích; giữ tên item |
 | Vehicle | `ESX.Game.SpawnVehicle` / `owned_vehicles` ESX | `qbx_core` vehicle API / `player_vehicles` + garage resource đích | Chủ sở hữu lưu khác schema; không copy bảng owned_vehicles sang nguyên trạng |
 ## API (đích)
 `exports.qbx_core:GetPlayer`, `Player.Functions.AddMoney/RemoveMoney/GetMoney`, `lib.callback.*`, `lib.notify`, `exports.ox_inventory:*` (khi có).
@@ -3505,7 +3514,7 @@ Resource gốc dùng `qb-core`/`QBCore.Functions.*`, đích là `qbx_core`. Đã
 | Callback | `QBCore.Functions.CreateCallback` + `cb(x)` | `lib.callback.register` + `return x` (ưu tiên); compat mới giữ CreateCallback | Đổi cả hai phía cùng lúc; `cb()` → `return` |
 | Notification | `Player.Functions.Notify(msg, type)` | `lib.notify({ title=..., description=msg, type=... })` nếu có ox_lib | Kiểu notify là tham số khác hình dáng |
 | Database | Schema `players`/`player_vehicles` QBCore qua oxmysql | Schema qbx_core tương ứng (kiểm tra tồn tại) | Một số bảng/cột khác tên — map có chủ đích, báo rõ |
-| Usable item | `QBCore.Functions.CreateUseableItem(name, fn)` | `exports.qbx_core`/compat (kiểm tra bản đích) hoặc `exports.ox_inventory:RegisterUsableItem` | Giữ tên item; chọn API theo server đích |
+| Usable item | `QBCore.Functions.CreateUseableItem(name, fn)` | Đăng ký qua framework (`exports.qbx_core:CreateUseableItem`) hoặc `server.export` trong `items.lua` của ox_inventory | Giữ tên item; chọn API theo server đích |
 | Vehicle | QBCore vehicle API + `player_vehicles` | qbx_core vehicle API + garage đích | Kiểm tra schema sở hữu xe phía đích |
 ## API (đích)
 `exports.qbx_core:GetPlayer`, `Player.Functions.*` (từ object QBX), `lib.callback.*`, `lib.notify`, `exports.ox_inventory:*` khi có.
@@ -3877,7 +3886,7 @@ Tài liệu tham chiếu (không phải skill): mỗi ô là API đúng của fr
 | Đọc metadata | `Player.PlayerData.metadata.<key>` | `xPlayer.getMeta(key)` / `xPlayer.setMeta(key, v)` (kiểm tra bản ESX) | `Player.PlayerData.metadata.<key>`; ghi qua `Player.Functions.SetMetaData(key, v)` |
 | Callback server đăng ký | `lib.callback.register(name, function(src, ...) return ... end)` | `ESX.RegisterServerCallback(name, function(src, cb, ...) cb(...) end)` | `QBCore.Functions.CreateCallback(name, function(src, cb, ...) cb(...) end)` |
 | Callback client gọi | `lib.callback.await(name, false, ...)` | `ESX.TriggerServerCallback(name, cb, ...)` (hoặc `ESX.AwaitServerCallback`) | `QBCore.Functions.TriggerCallback(name, cb, ...)` |
-| Usable item | Theo server đích: export `qbx_core`/compat hoặc `exports.ox_inventory:RegisterUsableItem(name, fn)` | `ESX.RegisterUsableItem(name, function(src) ... end)` | `QBCore.Functions.CreateUseableItem(name, function(src, item) ... end)` |
+| Usable item | Theo server đích: Đăng ký qua framework (`exports.qbx_core:CreateUseableItem`) hoặc `server.export` trong `items.lua` của ox_inventory | `ESX.RegisterUsableItem(name, function(src) ... end)` | `QBCore.Functions.CreateUseableItem(name, function(src, item) ... end)` |
 | Notify | `lib.notify({ description = msg })` (khi có ox_lib) hoặc cơ chế notify của server đích | `ESX.ShowNotification(msg)` / `TriggerEvent('esx:showNotification', msg)` | `Player.Functions.Notify(msg, type)` |
 | Thêm item | `exports.ox_inventory:AddItem(src, name, count, metadata)` nếu ox_inv; ngược lại qua hàm inventory bản core | `xPlayer.addInventoryItem(name, count)` | `Player.Functions.AddItem(name, amount, slot, info)` (qb-inventory) / ox_inventory nếu thay thế |
 | Xoá item | `exports.ox_inventory:RemoveItem(src, name, count)` nếu ox_inv | `xPlayer.removeInventoryItem(name, count)` | `Player.Functions.RemoveItem(name, amount, slot)` / ox_inventory nếu thay thế |
@@ -3976,7 +3985,7 @@ Chú thích mức:
 | Thư viện | QBX (`qbx_core`) | ESX (`es_extended`) | QBCore (`qb-core`) |
 |---|---|---|---|
 | **ox_lib** | **Mặc định/Khuyên dùng** — callback, notify, context/menu của hệ Qbox dựa trên ox_lib. Điều kiện: có `ox_lib` trong dependency server đích. | **Bridge/Khuyên dùng có điều kiện** — thêm ox_lib song song được (callback, notify, context), nhưng callback framework ESX vẫn tồn tại riêng; không trộn hệ. Điều kiện: thống nhất hệ callback từng luồng. | **Bridge** — thêm ox_lib được, callback/notify có thể dùng song song với hệ QBCore từng phần. Điều kiện: mỗi luồng chọn một hệ callback duy nhất hai phía. |
-| **ox_inventory** | **Khuyên dùng** — inventory phổ biến trên hệ Qbox; item có slot/metadata rõ ràng. Điều kiện: server đích thay inventory mặc định bằng ox_inventory; khai báo `ox_inventory` dependency. | **Bridge (thay thế)** — thay inventory ESX mặc định bằng ox_inventory được, nhưng phải đổi toàn bộ lời gọi add/remove/count sang `exports.ox_inventory`, và map item/metadata. Điều kiện: migrate inventory có chủ đích, báo thay đổi dữ liệu. | **Bridge (thay thế)** — thay qb-inventory bằng ox_inventory được với cùng điều kiện như ESX; chữ ký `AddItem` khác qb-inventory. Điều kiện: đổi đồng bộ mọi lời gọi item trong resource. |
+| **ox_inventory** | **Khuyên dùng** — inventory phổ biến trên hệ Qbox; item có slot/metadata rõ ràng. Điều kiện: server đích thay inventory mặc định bằng ox_inventory; khai báo `ox_inventory` dependency. | **Bridge (thay thế)** — thay inventory ESX mặc định bằng ox_inventory được, nhưng phải đổi toàn bộ lời gọi add/remove/count sang `exports.ox_inventory`, và map item/metadata. Điều kiện: migrate inventory có chủ đích, báo thay đổi dữ liệu. | **Không hỗ trợ chính thức** — ox_inventory 2.48.3 không có bridge QBCore. Giữ qb-inventory, hoặc kiểm tra source nếu server dùng fork/bản cũ. |
 | **qb-inventory** | **Không dùng (trực tiếp)** — inventory của hệ QBX là ox_inventory (hoặc cơ chế riêng theo server); qb-inventory là của hệ QBCore. chạy qua bridge chỉ khi server đích thật sự cài và cấu hình nó. Điều kiện: xác nhận inventory mặc định của server đích trước. | **Không dùng** — ESX có inventory riêng; qb-inventory không phải cơ chế ESX, ghép vào là chồng hệ không cần thiết. | **Mặc định** — inventory đi kèm hệ QBCore truyền thống (slot + info). Điều kiện: nếu server thay bằng ox_inventory thì chuyển sang hàng ox_inventory ở trên. |
 | **oxmysql** | **Khuyên dùng** — truy vấn async với tham số hoá, dùng cho schema qbx_core. Điều kiện: tên bảng/cột theo schema server đích, luôn dùng placeholder/`prep`. | **Khuyên dùng** — ESX hiện đại dùng oxmysql thay mysql-async cũ; giữ nguyên tên bảng ESX khi còn trên ESX. Điều kiện: tránh nối chuỗi SQL. | **Khuyên dùng** — như QBX nhưng schema QBCore. Điều kiện: đối chiếu bảng/cột bản QBCore đang cài. |
 | **target (ox_target)** | **Khuyên dùng** — `ox_target` là lựa chọn của hệ Qbox/Overextended. Điều kiện: khai báo dependency, tên export đúng bản đang cài. | **Bridge** — ox_target thêm vào ESX được (target là lớp tương tác, tách khỏi core), nhưng resource cũ dùng target khác phải đổi lời gọi. Điều kiện: một hệ target duy nhất trên server. | **Bridge** — ox_target thay qb-target được; đổi lời gọi `AddBoxZone`/`addLocalEntity`... theo API ox_target. Điều kiện: không chạy hai hệ target cùng lúc. |
@@ -4026,6 +4035,9 @@ Tài liệu tham chiếu (không phải skill): bảng URL docs chính thức c�
 | Overextended (trang chủ các thư viện ox_*) | https://overextended.dev/ |
 
 > URL trên là entry point chính thức đã biết; khi mở được docs, luôn đối chiếu thêm **version** của resource đang cài trên server người dùng (xem quy tắc bên dưới) — docs mới nhất có thể mô tả API chưa có trên server cũ hơn hoặc ngược lại.
+
+## Hai nhánh ox
+`ox_lib`, `oxmysql`... hiện có nhánh `overextended` và nhánh `CommunityOx` (tài liệu: https://coxdocs.dev), số phiên bản khác nhau. Đọc `repository` và `version` của bản đang cài trước khi chọn tài liệu.
 
 ## Quy tắc xác minh version
 

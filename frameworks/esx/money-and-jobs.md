@@ -8,7 +8,7 @@ Thao tác tiền theo account, tiền society và job/grade đúng mô hình ESX
 ## Kích hoạt
 Cộng/trừ tiền, trả lương, đổi job, hoặc đụng tới tiền công ty (`society`) trên ESX.
 ## Kiến thức & quy tắc
-- Accounts của xPlayer: `money` (tiền mặt), `bank`, `black_money` (tùy bản còn account khác). Truy cập: `xPlayer.getAccount('bank').money`, `xPlayer.getMoney()`, `xPlayer.getBank()`.
+- Accounts của xPlayer: `money` (tiền mặt), `bank`, `black_money` (tùy bản còn account khác). Truy cập: `xPlayer.getAccount('bank').money`, `xPlayer.getMoney()`. Không có `xPlayer.getBank()` trong es_extended 1.16.3.
 - Thêm/trừ: tiền mặt `xPlayer.addMoney(n)` / `xPlayer.removeMoney(n)`; account tùy ý `xPlayer.addAccountMoney(name, n)` / `removeAccountMoney(name, n)`; đặt thẳng `xPlayer.setAccountMoney(name, n)` / `setMoney(n)` (bản mới). ⚠️ Giá trị trả về (boolean thành công ở bản mới, không có ở bản cũ) khác nhau theo nhánh Legacy — kiểm tra source es_extended bản cài trước khi dựa vào nó; khi chưa chắc, tự kiểm tra số dư trước/trừ trước rồi mới cấp item.
 - Validate `amount` nguyên dương phía server là bắt buộc (method ESX gốc không tự chặn số âm ở mọi bản).
 - Account với tên lạ: phải được es_extended bản cài nhận diện (danh sách accounts trong config/source của bản đó — kiểm tra); `addAccountMoney` với tên không có trong danh sách có thể không có hiệu lực hoặc lỗi tùy bản.
@@ -26,15 +26,18 @@ Server: `xPlayer.addMoney/removeMoney/addAccountMoney/removeAccountMoney/setAcco
 local ESX = exports['es_extended']:getSharedObject()
 local PRICE, ITEM = 250, 'bread'
 
-local xPlayer = ESX.GetPlayerFromId(source)
-if not xPlayer then return end
-if xPlayer.getMoney() < PRICE then
-    TriggerClientEvent('esx:showNotification', source, 'Không đủ tiền mặt', 'error')
-    return
-end
-
-xPlayer.removeMoney(PRICE)
-xPlayer.addInventoryItem(ITEM, 1)
+RegisterNetEvent('myres:server:buyBread', function()
+    local src = source
+    local xPlayer = ESX.GetPlayerFromId(src)
+    if not xPlayer then return end
+    if not xPlayer.canCarryItem(ITEM, 1) then return end
+    if xPlayer.getMoney() < PRICE then
+        TriggerClientEvent('esx:showNotification', src, 'Không đủ tiền mặt', 'error')
+        return
+    end
+    xPlayer.removeMoney(PRICE)
+    xPlayer.addInventoryItem(ITEM, 1)
+end)
 ```
 ```lua
 -- client.lua: nhận job mới chỉ để cập nhật UI (event do es_extended phát)

@@ -23,7 +23,7 @@ PATTERNS = {
         (re.compile(r"\box_lib\b|lib\.callback|lib\.notify"), 1, "ox_lib hint (weak)"),
     ],
     "esx": [
-        (re.compile(r"exports\[['\"]es_extended['\"]\]\s*:\s*getSharedObject"), 5, "es_extended:getSharedObject"),
+        (re.compile(r"exports(?:\.es_extended|\[['\"]es_extended['\"]\])\s*:\s*getSharedObject"), 5, "es_extended:getSharedObject"),
         (re.compile(r"@es_extended/"), 4, "@es_extended/..."),
         (re.compile(r"ESX\.(GetPlayerFromId|RegisterServerCallback|TriggerServerCallback|AwaitServerCallback|RegisterUsableItem)"), 4, "ESX.* API"),
         (re.compile(r"\besx:(playerLoaded|setJob|showNotification|addAccountMoney|removeAccountMoney)"), 3, "esx:... event"),
@@ -50,6 +50,18 @@ MANIFEST_DEP = {
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
 
 
+# Chuỗi được khớp trước để "--" nằm trong chuỗi không bị coi là comment.
+LUA_TOKEN = re.compile(
+    r"""(--\[(=*)\[.*?\]\2\]|--[^\n]*)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\[(=*)\[.*?\]\3\]""",
+    re.S)
+
+
+def strip_comments(source: str) -> str:
+    """Bỏ comment Lua nhưng giữ nguyên số dòng."""
+    return LUA_TOKEN.sub(
+        lambda m: "\n" * m.group(0).count("\n") if m.group(1) else m.group(0), source)
+
+
 def find_resources(root: Path):
     """Return list of resource directories. A resource dir contains fxmanifest.lua."""
     if root.is_file():
@@ -73,7 +85,7 @@ def scan_resource(resource_dir: Path, scan_root: Path):
     lua_files = [p for p in lua_files if not any(part in SKIP_DIRS for part in p.parts)]
     for lua_path in lua_files:
         try:
-            lines = lua_path.read_text(encoding="utf-8", errors="ignore").splitlines()
+            lines = strip_comments(lua_path.read_text(encoding="utf-8", errors="ignore")).splitlines()
         except OSError:
             continue
         is_manifest = lua_path.name == "fxmanifest.lua"

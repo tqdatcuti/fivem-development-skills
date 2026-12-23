@@ -14,6 +14,7 @@ Có `es_extended` trong dependency, `getSharedObject`, `ESX.*`, xPlayer, hoặc 
 - Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `getSharedObject()`/`ESX.GetPlayerFromId`/`xPlayer.` là ESX; có `QBCore.Functions.`/`exports.qbx_core` là framework khác — đừng suy từ tên thư mục.
 - ⚠️ **Cảnh báo version:** ESX Legacy có nhiều nhánh không tương thích hoàn toàn (1.8.5/1.9.x/1.10.x/`legacy`). Một số API/method mới (`ESX.AwaitServerCallback`, xPlayer trả boolean, `setMeta`) chỉ có ở bản mới; một số pattern cũ (event client callback, export) đã bỏ/đổi ở bản mới. Không bê API từ tài liệu bản khác sang. Đối chiếu bằng chính source `es_extended` + resource mẫu kèm bản cài đó.
 ## Kiến thức & quy tắc
+- es_extended 1.16.3 phụ thuộc **`esx_lib`** (khai báo trong `dependencies`; callback của ESX chạy qua `xLib.callback`). `esx_lib` phải được cài và start trước es_extended. Bản cũ hơn không có: đọc fxmanifest của bản đang cài.
 - Player object phía server là **xPlayer** (`ESX.GetPlayerFromId(src)`): tiền nằm trong `xPlayer.accounts` (mảng theo `name`: `money` = tiền mặt, `bank`, `black_money`), job trong `xPlayer.job`, item qua phương thức của xPlayer.
 - Client có bản copy qua `ESX.GetPlayerData()` — chỉ hiển thị; quyết định về tiền/item/job phải đọc lại xPlayer phía server.
 - Event của framework thường có prefix `esx:` (vd `esx:setJob`, `esx:playerLoaded`) — khi nghe một event cụ thể, kiểm tra tên chính xác trong es_extended bản cài, các nhánh fork có thể đổi tên.
@@ -38,7 +39,7 @@ local ESX = exports['es_extended']:getSharedObject()
 
 local xPlayer = ESX.GetPlayerFromId(source)
 if not xPlayer then return end
-print(xPlayer.job.name, xPlayer.getBank())
+print(xPlayer.job.name, xPlayer.getAccount('bank').money)
 ```
 ```lua
 -- client.lua: hiển thị job từ bản copy local

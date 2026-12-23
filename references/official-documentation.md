@@ -20,6 +20,9 @@ Tài liệu tham chiếu (không phải skill): bảng URL docs chính thức c�
 
 > URL trên là entry point chính thức đã biết; khi mở được docs, luôn đối chiếu thêm **version** của resource đang cài trên server người dùng (xem quy tắc bên dưới) — docs mới nhất có thể mô tả API chưa có trên server cũ hơn hoặc ngược lại.
 
+## Hai nhánh ox
+`ox_lib`, `oxmysql`... hiện có nhánh `overextended` và nhánh `CommunityOx` (tài liệu: https://coxdocs.dev), số phiên bản khác nhau. Đọc `repository` và `version` của bản đang cài trước khi chọn tài liệu.
+
 ## Quy tắc xác minh version
 
 1. Đọc `version` trong `fxmanifest.lua` của dependency thật trên máy người dùng (hoặc server đích) trước khi dùng bất kỳ API nào có dấu hiệu mới (callback, target option, inventory metadata...).

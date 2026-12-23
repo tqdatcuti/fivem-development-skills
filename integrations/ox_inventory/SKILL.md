@@ -16,16 +16,16 @@ Quản lý đồ của người chơi phía server: cộng/trừ/đếm item, m�
 ## Kiến thức & quy tắc
 
 - Mọi thao tác cộng/trừ item **phải ở server** qua export. Client gửi yêu cầu (event/callback) kèm tên item/số lượng là gợi ý; server tự kiểm tra số lượng hiện có qua `GetItemCount` rồi mới `RemoveItem` (chống dup bằng cách trừ trước, cộng sau và kiểm tra giá trị trả về).
-- **Metadata** là bảng gắn theo từng item cụ thể (vd giấy tờ có tên người ký): truyền khi `AddItem`, đọc lại qua `Search`/`GetPlayerInventory`. Metadata phải là dữ liệu serialisable, không chứa function.
+- **Metadata** là bảng gắn theo từng item cụ thể (vd giấy tờ có tên người ký): truyền khi `AddItem`, đọc lại qua `Search`/`GetInventoryItems`. Metadata phải là dữ liệu serialisable, không chứa function.
 - Usable item khai báo trong `data/items.lua` của ox_inventory: mục `consume` (số lượng trừ khi dùng, `false`-ish tuỳ version cho không trừ) và `client = { event = '...' }` để bắn event client khi dùng, hoặc `server = { export = 'resource.function' }` để server chạy handler `(event, item, inventory, slot, data)`. Kiểm tra khai báo đúng cú pháp trong bản ox_inventory cài trên server.
-- Stash: khai báo bằng `RegisterStash(...)` phía server (hoặc bảng stash có sẵn trong ox_inventory) rồi mở bằng `OpenInventory` loại `'stash'`; người chơi chỉ mở được stash hợp lệ khoảng cách trong ox_inventory kiểm tra phía server.
+- Stash: khai báo bằng `RegisterStash(...)` phía server (hoặc bảng stash có sẵn trong ox_inventory) rồi mở từ client bằng `openInventory('stash', id)` hoặc từ server bằng `forceOpenInventory(playerId, 'stash', id)` (bỏ qua thao tác của người chơi: tự kiểm quyền và khoảng cách trước); người chơi chỉ mở được stash hợp lệ khoảng cách trong ox_inventory kiểm tra phía server.
 - Shop: bản mới khai báo bằng `RegisterShop({...})` phía server (giá, tiền tệ, nhóm nghề); bản cũ chỉ khai trong `data/shops.lua` của ox_inventory. Kiểm tra bản đang cài hỗ trợ cách nào.
-- Event phía client/export dùng kèm: `ox_inventory:usedItem` (client, khi dùng item) và `ox_inventory:forceOpenInventoryControl` — kiểm tra tham số trong source ox_inventory của version cài, không giả định cố định.
+- Event phía client/export dùng kèm: `ox_inventory:usedItem` (client, khi dùng item) — kiểm tra tham số trong source ox_inventory của version cài, không giả định cố định.
 - **Item hooks server**: cơ chế hook đăng ký phía server (vd qua export đăng ký hook trong source) đổi theo version và không có một export `ServerItems` chuẩn thống nhất ở mọi bản — kiểm tra `registerHook`/hook trong source ox_inventory đang cài trước khi dựa vào.
 
 ## API
 
-`exports.ox_inventory:AddItem(source, name, count, metadata?, slot?)`, `RemoveItem(source, name, count, metadata?, slot?)`, `GetItemCount(source, name, metadata?)`, `Search(source, searchType, items?)`, `GetPlayerInventory(source)`, `OpenInventory(source, type, id?, data?)`, `RegisterStash(...)`, `RegisterShop({...})`. Tham số chính xác từng hàm: đối chiếu `exports.lua`/`server.lua` trong ox_inventory version trên server.
+`exports.ox_inventory:AddItem(source, name, count, metadata?, slot?)`, `RemoveItem(source, name, count, metadata?, slot?)`, `GetItemCount(source, name, metadata?)`, `Search(source, searchType, items?)`, `GetInventoryItems(source)`, `forceOpenInventory(playerId, type, data)`, `RegisterStash(...)`, `RegisterShop({...})`. Tham số chính xác từng hàm: đối chiếu `exports.lua`/`server.lua` trong ox_inventory version trên server.
 
 ## Ví dụ
 
@@ -50,8 +50,13 @@ end)
 -- server.lua: đăng ký stash riêng cho đồn cảnh sát
 exports.ox_inventory:RegisterStash('policeLocker', 'Tủ đồ đồn', 60, 500000, false, { police = 0 })
 
--- server.lua: mở stash (kiểm tra chữ ký OpenInventory trong version cài; truyền kèm id stash)
-exports.ox_inventory:OpenInventory(src, 'stash', 'policeLocker')
+-- server.lua: mở stash từ server, tự kiểm job trước
+lib.addCommand('policelocker', { help = 'Mở tủ đồ đồn' }, function(source)
+    local player = exports.qbx_core:GetPlayer(source)
+    if not player or player.PlayerData.job.name ~= 'police' then return end
+    -- thêm kiểm tra khoảng cách tới tủ đồ theo config của server
+    exports.ox_inventory:forceOpenInventory(source, 'stash', 'policeLocker')
+end)
 ```
 
 Khai báo usable item (`ox_inventory/data/items.lua` trên server bạn quản lý):

@@ -13,7 +13,7 @@ Có `qbx_core` trong dependency, `exports.qbx_core`, `lib.*` (ox_lib), hoặc ng
 - Kiểm tra nhanh bằng tìm chuỗi trong source resource: có `exports.qbx_core`/`lib.callback` là QBX native; chỉ có `exports['qb-core']`/`QBCore.Functions.*` là script QBCore đang chạy qua compat (xem exports-and-api.md).
 - Jobs/gangs định nghĩa trong shared của qbx_core (thường `shared/jobs.lua`, `shared/gangs.lua` — kiểm tra cấu trúc bản cài, không giả định đường dẫn).
 - ⚠️ Resource cũ dùng `exports['qb-core']:GetCoreObject()` / `QBCore.Functions.*` / event `QBCore:Server:...` trên server QBX thường là **lớp compat** do qbx_core cung cấp để chạy script QBCore cũ. Compat có thể thiếu một số hàm hoặc đổi chữ ký: ưu tiên API native `exports.qbx_core:...`, chỉ dùng compat khi resource đích thật sự là script QBCore chưa migrate.
-- Kiểm tra danh sách export thật của bản cài trong fxmanifest của qbx_core (mảng `server_exports`/`client_exports`) thay vì tin trí nhớ.
+- Kiểm tra export thật của bản cài bằng cách tìm `exports('` trong source qbx_core (qbx_core khai báo export trong code, không phải mảng trong fxmanifest).
 ## Kiến thức & quy tắc
 - QBX xây trên **ox_lib**: callback, notify, menu, zone, table... dùng `lib.*` trước khi nghĩ tới API framework riêng.
 - Inventory mặc định là **ox_inventory**; item định nghĩa ở ox_inventory (`data/items.lua`), không nằm trong qbx_core.
@@ -25,7 +25,7 @@ Có `qbx_core` trong dependency, `exports.qbx_core`, `lib.*` (ox_lib), hoặc ng
 - Đọc `version` trong fxmanifest của `qbx_core` và ghi lại khi nâng cấp; sau mỗi lần nâng cấp framework nên rà lại các export đã dùng trong resource của mình.
 - Khác biệt nhanh: ESX lấy object bằng `getSharedObject()` và xPlayer; QBCore lấy bằng `GetCoreObject()` — cả hai đều KHÔNG đúng trên QBX native (trừ khi qua lớp compat).
 ## API
-`exports.qbx_core:GetPlayer/GetPlayerByCitizenId/GetPlayerByAccountId` (server), `exports.qbx_core:GetPlayerData` (client), `lib.callback`, `lib.notify`, `exports.ox_inventory:*`. Chi tiết ở các file con.
+`exports.qbx_core:GetPlayer/GetPlayerByCitizenId/GetPlayerByUserId` (server), `exports.qbx_core:GetPlayerData` (client), `lib.callback`, `lib.notify`, `exports.ox_inventory:*`. Chi tiết ở các file con.
 ## File con
 | File | Đọc khi |
 |---|---|

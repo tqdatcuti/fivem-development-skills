@@ -1,6 +1,6 @@
 ---
 name: qbx-player-management
-description: Lấy player object và PlayerData trong Qbox (qbx_core): GetPlayer, GetPlayerByCitizenId, GetPlayerByAccountId, metadata, charinfo. Chỉ phía server mới có player object.
+description: Lấy player object và PlayerData trong Qbox (qbx_core): GetPlayer, GetPlayerByCitizenId, GetPlayerByUserId, metadata, charinfo. Chỉ phía server mới có player object.
 ---
 # QBX — Quản lý player
 ## Mục đích
@@ -9,7 +9,7 @@ Lấy đúng player object theo source/citizenid, đọc PlayerData, ghi metadat
 Cần job/gang/tiền/identifier của một người chơi, hoặc xử lý khi player load vào server.
 ## Kiến thức & quy tắc
 - Server: `exports.qbx_core:GetPlayer(source)` trả player object hoặc `nil` (chưa load xong/chưa vào game) — luôn kiểm tra `nil` trước khi đọc tiếp.
-- Tra theo định danh: `GetPlayerByCitizenId(cid)`; `GetPlayerByAccountId(id)` — kiểm tra tên export này trong fxmanifest/source qbx_core của bản cài trước khi dùng (có bản đổi tên).
+- Tra theo định danh: `GetPlayerByCitizenId(cid)`, `GetPlayerByUserId(userId)`, `GetPlayerByPhone(number)`.
 - `player.PlayerData` gồm: `citizenid`, `license`, `job` (`name`, `label`, `grade` gồm `name`/`level`, `payment`, `onduty`), `gang` (cấu trúc tương tự job), `money` (`cash`, `bank`, ...), `metadata`, `charinfo` (`firstname`, `lastname`, `birthdate`, `nationality`, `gender`, ...). Danh sách money type/metadata key tùy config bản cài — kiểm tra shared config, không liệt kê cứng.
 - `job.grade.level` là số bậc dùng cho so sánh quyền/lương; `job.grade.name` là tên bậc; `job.label` chỉ để hiển thị. Đừng so chuỗi theo `label` (UI text có thể đổi).
 - Client chỉ có bản copy: `exports.qbx_core:GetPlayerData()` (và biến dùng sẵn nếu resource đã cache). Bản copy có thể stale 1 nhịp; data tiền/item/job để quyết định logic phải lấy lại phía server.
@@ -21,7 +21,7 @@ Cần job/gang/tiền/identifier của một người chơi, hoặc xử lý khi
 - Metadata do resource mình đặt nên đặt prefix rõ ràng (vd `myres_flag`) để tránh đụng metadata hệ thống của qbx_core (`hunger`, `thirst`, ...).
 - Khác biệt: ESX dùng `ESX.GetPlayerFromId(src)` trả xPlayer với `getJob()`/`accounts`; QBCore gói vào `QBCore.Functions.GetPlayer(src)` — QBX native không có hai API đó (chỉ có qua lớp compat, khi chạy trên QBX).
 ## API
-Server: `exports.qbx_core:GetPlayer(source)`, `GetPlayerByCitizenId(cid)`, `GetPlayerByAccountId(id)`, `player.Functions.SetMetaData(k, v)`.
+Server: `exports.qbx_core:GetPlayer(source)`, `GetPlayerByCitizenId(cid)`, `GetPlayerByUserId(userId)`, `player.Functions.SetMetaData(k, v)`.
 Client: `exports.qbx_core:GetPlayerData()`.
 ## Ví dụ
 ```lua
