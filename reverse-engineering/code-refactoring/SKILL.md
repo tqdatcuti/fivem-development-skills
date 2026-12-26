@@ -12,7 +12,7 @@ Code hoạt động nhưng: tên biến vô nghĩa, hàm dài 200+ dòng, lặp 
 - Được đổi tự do: tên biến **local**, tên hàm local, thứ tự khai báo local, tách hàm con nội bộ, gom hằng số lặp thành local, thêm comment.
 - Không được đổi: tên hàm toàn cục/`exports['x']` mà resource khác gọi, key của bảng config đã có file khác đọc, tên cột DB, chuỗi SQL.
 - Tách function: tham số truyền vào phải là dữ liệu, không để hàm con tự đọc `source`/biến toàn cục ngầm → dễ sai ngữ cảnh khi tái sử dụng.
-- local hoá: `local AddMoney = ...` chỉ khi API ổn định; hàm lấy từ framework object (`ESX`, `QBCore`, `exports.qbx_core`) lấy một lần ở đầu file thay vì gọi lặp trong vòng lặp.
+- local hoá: `local AddMoney = ...` chỉ khi API ổn định; hàm lấy từ framework object (`ESX`, `QBCore`, `exports.qbx_core`) lấy một lần ở đầu file thay vì gọi lặp trong vòng lặp thì được, nhưng phải lấy lại object khi resource framework restart (theo dõi `onResourceStart` của framework hoặc lấy lại trong handler) — funcref/object cache từ trước restart có thể trỏ vào state cũ (xem exports-and-dependencies).
 - Mỗi đợt refactor chỉ một loại thay đổi (rename **hoặc** tách hàm **hoặc** local hoá). Trộn nhiều loại → diff không review nổi, không rollback gọn được.
 - Sau mỗi đợt: grep đối chiếu danh sách bất biến trước/sau (xem behavior-preservation). Lệch một dòng là dừng, tìm nguyên nhân.
 ## Quy trình

@@ -23,7 +23,7 @@ fivem-development-skills/
 ├── workflows/                # Analyze, create, fix, refactor, and migrate workflows
 ├── references/               # APIs, common errors, compatibility, and official documentation
 ├── scripts/                  # Detection, validation, and single-file skill generation
-└── tests/                    # 12 agent test scenarios
+└── tests/                    # 14 agent test scenarios
 ```
 
 ### How to Use
@@ -89,7 +89,7 @@ The validator checks frontmatter, standard sections, and dangling relative Markd
 
 ### Tests
 
-`tests/` contains 12 agent evaluation scenarios:
+`tests/` contains 14 agent evaluation scenarios:
 
 | File | Scenario |
 |---|---|
@@ -105,6 +105,8 @@ The validator checks frontmatter, standard sections, and dangling relative Markd
 | `10-optimize-create-thread.md` | Optimize `CreateThread` / `Wait(0)` |
 | `11-oxlib-with-qbcore.md` | Use ox_lib with QBCore |
 | `12-oxinventory-with-qbx.md` | Use ox_inventory with QBX |
+| `13-nui-callback-hang.md` | Debug a hanging NUI callback |
+| `14-db-transfer-safety.md` | Safe DB money transfer (transaction guards) |
 
 ### References
 
@@ -136,7 +138,7 @@ fivem-development-skills/
 ├── workflows/                # Quy trình phân tích, tạo, sửa, refactor và migrate
 ├── references/               # API, lỗi phổ biến, tương thích và tài liệu chính thức
 ├── scripts/                  # Nhận diện, validation và gộp skill thành một file
-└── tests/                    # 12 kịch bản test agent
+└── tests/                    # 14 kịch bản test agent
 ```
 
 ### Cách dùng trong AI agent
@@ -202,7 +204,7 @@ Validator kiểm tra frontmatter, mục chuẩn và link Markdown tương đối
 
 ### Tests
 
-Thư mục `tests/` có 12 kịch bản đánh giá agent:
+Thư mục `tests/` có 14 kịch bản đánh giá agent:
 
 | File | Kịch bản |
 |---|---|
@@ -218,6 +220,8 @@ Thư mục `tests/` có 12 kịch bản đánh giá agent:
 | `10-optimize-create-thread.md` | Tối ưu `CreateThread` / `Wait(0)` |
 | `11-oxlib-with-qbcore.md` | Dùng ox_lib với QBCore |
 | `12-oxinventory-with-qbx.md` | Dùng ox_inventory với QBX |
+| `13-nui-callback-hang.md` | Debug NUI callback bị treo |
+| `14-db-transfer-safety.md` | Chuyển tiền DB an toàn (guard của transaction) |
 
 ### Tham chiếu
 

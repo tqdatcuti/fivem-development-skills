@@ -43,7 +43,9 @@ RegisterNUICallback('buyItem', function(data, cb)
         cb({ ok = false, error = 'invalid_amount' })
         return
     end
-    amount = math.floor(math.clamp(amount, 1, 20))
+    -- Lua 5.4 chuẩn không có math.clamp (chỉ có khi ox_lib nạp module math);
+    -- clamp bằng min/max cho không phụ thuộc thư viện:
+    amount = math.max(1, math.min(20, math.floor(amount)))
 
     -- chỉ forward yêu cầu đã validate sơ bộ; server kiểm tra lại tiền/số lượng mới trừ
     TriggerServerEvent('myres:server:buyItem', amount)

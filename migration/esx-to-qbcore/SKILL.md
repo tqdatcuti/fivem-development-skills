@@ -33,7 +33,7 @@ Resource gốc dùng `es_extended`/`ESX.`, đích là `qb-core`. Đã đọc [fr
 | Notification | `ESX.ShowNotification` / `esx:showNotification` | `Player.Functions.Notify(msg, type)` hoặc event notify của server đích | Kiểm tra cơ chế notify bản đích đang dùng |
 | Database | Bảng ESX qua oxmysql/mysql-async | Schema QBCore qua oxmysql | Map bảng/cột, báo rõ thay đổi có chủ đích |
 | Usable item | `ESX.RegisterUsableItem(name, fn)` | `QBCore.Functions.CreateUseableItem(name, fn)` | Giữ tên item; đổi hàm đăng ký |
-| Vehicle | `owned_vehicles` + `ESX.Game.SpawnVehicle` | `player_vehicles` + API vehicle/garage của server đích | Schema chủ sở hữu khác; không copy nguyên bảng |
+| Vehicle | `owned_vehicles` + `ESX.Game.SpawnVehicle` (API **phía client**) | `player_vehicles` + API vehicle/garage của server đích | Schema chủ sở hữu khác; không copy nguyên bảng |
 ## API (đích)
 `QBCore.Functions.GetPlayer`, `Player.Functions.AddMoney/RemoveMoney/AddItem/RemoveItem/Notify`, `QBCore.Functions.CreateCallback/CreateUseableItem`.
 ## Ví dụ
@@ -41,7 +41,8 @@ Resource gốc dùng `es_extended`/`ESX.`, đích là `qb-core`. Đã đọc [fr
 -- ESX gốc:
 ESX.RegisterServerCallback('shop:server:canBuy', function(src, cb, price)
     local xPlayer = ESX.GetPlayerFromId(src)
-    cb(xPlayer.getAccount('cash').money >= price)
+    local account = xPlayer.getAccount('money') -- tiền mặt trên ESX mặc định tên là 'money', không phải 'cash'
+    cb(account ~= nil and account.money >= price)
 end)
 
 -- QBCore đích:

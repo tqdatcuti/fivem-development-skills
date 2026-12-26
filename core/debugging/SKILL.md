@@ -19,7 +19,7 @@ Lỗi console, hành vi sai, resource im lặng.
 | `attempt to index a nil value (global 'ESX'/'QBCore')` | chưa lấy object/import |
 | `No such export` | resource chưa start, sai tên, sai phía |
 | `event X was not safe for net` | thiếu `RegisterNetEvent` phía nhận |
-| Callback không bao giờ trả | tên lệch, handler lỗi, sai hệ callback |
+| Callback không bao giờ trả | tên lệch, sai hệ callback; ESX/QBCore: quên `cb()` một nhánh; ox_lib: `await` throw khi timeout/chưa đăng ký (kiểm tra `ox:callbackTimeout`) — thiếu `return` chỉ trả nil/false chứ không treo ox_lib |
 | Chỉ lỗi sau khi restart | chỉ init trong `OnPlayerLoaded`, thiếu nhánh đã đăng nhập |
 ## API
 `print`, `lib.print.debug`, `json.encode`, `Citizen.Trace`.

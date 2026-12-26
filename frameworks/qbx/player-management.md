@@ -12,8 +12,8 @@ Cần job/gang/tiền/identifier của một người chơi, hoặc xử lý khi
 - Tra theo định danh: `GetPlayerByCitizenId(cid)`, `GetPlayerByUserId(userId)`, `GetPlayerByPhone(number)`.
 - `player.PlayerData` gồm: `citizenid`, `license`, `job` (`name`, `label`, `grade` gồm `name`/`level`, `payment`, `onduty`), `gang` (cấu trúc tương tự job), `money` (`cash`, `bank`, ...), `metadata`, `charinfo` (`firstname`, `lastname`, `birthdate`, `nationality`, `gender`, ...). Danh sách money type/metadata key tùy config bản cài — kiểm tra shared config, không liệt kê cứng.
 - `job.grade.level` là số bậc dùng cho so sánh quyền/lương; `job.grade.name` là tên bậc; `job.label` chỉ để hiển thị. Đừng so chuỗi theo `label` (UI text có thể đổi).
-- Client chỉ có bản copy: `exports.qbx_core:GetPlayerData()` (và biến dùng sẵn nếu resource đã cache). Bản copy có thể stale 1 nhịp; data tiền/item/job để quyết định logic phải lấy lại phía server.
-- Ghi metadata: `player.Functions.SetMetaData(key, value)`; đọc: `player.PlayerData.metadata[key]`. Key tự đặt khác metadata hệ thống (`hunger`, `thirst`, ...): xem shared config qbx_core.
+- Client chỉ có bản copy: `exports.qbx_core:GetPlayerData()` trả `QBX.PlayerData` — giá trị này **chỉ đúng khi resource nạp module `@qbx_core/modules/playerdata.lua`** ở client_scripts (cách khuyến nghị hiện hành là dùng trực tiếp biến `QBX.PlayerData` sau khi import module, thay vì gọi export lặp lại). Chưa load nhân vật → trả `nil`: mọi ví dụ đọc `.charinfo`/`.money` đều phải guard nil trước. Bản copy có thể stale 1 nhịp; data tiền/item/job để quyết định logic phải lấy lại phía server.
+- Ghi metadata: `exports.qbx_core:SetMetadata(source, key, value)` (dạng chuẩn hiện hành, nhận cả citizenid); đọc: `player.PlayerData.metadata[key]` hoặc `exports.qbx_core:GetMetadata(source, key)`. Dạng `player.Functions.SetMetaData(key, value)` là compat deprecated. Key tự đặt khác metadata hệ thống (`hunger`, `thirst`, ...): xem shared config qbx_core.
 - Player object sống theo session: player logout/relog thì object cũ không còn hợp lệ — không cache object theo source ở biến global rồi dùng lại qua nhiều phiên; lấy lại bằng `GetPlayer(source)` trong từng handler.
 - Sự kiện player loaded: qbx_core phát event khi load xong — tên event native dạng `qbx_core:...`; tên dạng `QBCore:Server:PlayerLoaded` là compat. Kiểm tra tên chính xác trong source qbx_core bản cài, không đoán.
 - `GetPlayerData()` phía client cập nhật theo sự kiện đồng bộ của qbx_core; giá trị vừa thay đổi phía server có thể chưa phản ánh ngay ở client — UI nhạy cảm nên chờ tín hiệu cập nhật thay vì poll liên tục.
@@ -37,7 +37,8 @@ player.Functions.SetMetaData('myresFlag', true) -- key tự đặt, value bất 
 ```lua
 -- client.lua: chỉ đọc hiển thị, không quyết định logic bằng giá trị này
 local pd = exports.qbx_core:GetPlayerData()
-print(pd.charinfo.firstname, pd.money.cash)
+if not pd then return end -- chưa load xong / chưa nạp module playerdata
+print(pd.charinfo and pd.charinfo.firstname, pd.money and pd.money.cash)
 -- hiển thị job/gang từ bản copy:
 print(pd.job.label, pd.gang and pd.gang.label)
 ```

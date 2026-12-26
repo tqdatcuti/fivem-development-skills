@@ -6,7 +6,7 @@ Tài liệu tham chiếu (không phải skill): mỗi lỗi gồm nguyên nhân 
 
 1. **Callback dispatcher mismatch (treo vĩnh viễn)** — Nguyên nhân: một phía dùng `lib.callback`, phía kia dùng `QBCore.Functions.TriggerCallback`/`ESX.TriggerServerCallback`. Cách sửa: thống nhất một hệ hai phía; ox_lib dùng `return`, ESX/QBCore dùng `cb()`.
 2. **`lib.callback.await(name, ...)` thiếu delay phía client** — Nguyên nhân: đối số 2 phía client là delay, truyền tham số thật vào đó sẽ bị nuốt/lệch. Cách sửa: `lib.callback.await(name, false, ...)`.
-3. **Nhánh callback không trả kết quả** — Nguyên nhân: một điều kiện không có `return`/`cb()` (player nil, thiếu tiền...), client chờ mãi. Cách sửa: mọi nhánh đều trả kết quả xác định, kể cả đường lỗi.
+3. **Nhánh callback không trả kết quả** — Nguyên nhân/cách sửa tuỳ hệ: ESX/QBCore quên gọi `cb()` ở một nhánh (player nil, thiếu tiền...) → client treo thật vì không ai trả lời. ox_lib thì khác: handler được bọc `pcall` — không `return` ở nhánh đó client nhận `nil` ngay, handler lỗi client nhận `false`; chỉ khi callback chưa đăng ký hoặc quá timeout (`ox:callbackTimeout`, mặc định 300s) thì `await` mới throw. Cách sửa: mọi nhánh đều trả kết quả xác định kể cả đường lỗi, và phía gọi `lib.callback.await` phải `pcall` để sống qua throw timeout.
 4. **Đọc `source` từ tham số client gửi** — Nguyên nhân: tin id người gửi do client truyền → giả mạo được. Cách sửa: server chỉ đọc `source` toàn cục của event; id cần đối chiếu phải lấy từ đó.
 5. **Đăng ký callback/net event trùng hai lần** — Nguyên nhân: copy-paste handler hoặc load file hai lần trong fxmanifest → handler sau ghi đè/hành vi nhân đôi. Cách sửa: mỗi tên đăng ký đúng một nơi; grep kiểm tra trùng.
 6. **TriggerServerEvent dùng nhầm phía / sai tên** — Nguyên nhân: gọi server event từ server hoặc sai chuỗi tên (event nội bộ khác net event). Cách sửa: net event hai chiều dùng `TriggerServerEvent`/`TriggerClientEvent`; event nội bộ cùng phía dùng `TriggerEvent` + `AddEventHandler` (không net-register nếu không cần mạng).
@@ -17,14 +17,14 @@ Tài liệu tham chiếu (không phải skill): mỗi lỗi gồm nguyên nhân 
 8. **GetPlayerPed cache cũ / ped không cập nhật** — Nguyên nhân: lưu `PlayerPedId()` một lần rồi dùng mãi, ped đổi sau respawn/teleport. Cách sửa: lấy lại ped trong vòng lặp/gần điểm dùng; không cache qua các lần respawn.
 9. **Entity handle dùng qua mạng sai cách** — Nguyên nhân: client tự ý sửa entity không phải của mình, hoặc dùng handle server không tồn tại ở client. Cách sửa: thao tác entity qua owner của nó; đồng bộ qua server khi cần (entity của người khác không tự sửa).
 10. **Model chưa load đã spawn** — Nguyên nhân: gọi spawn/attach ngay sau `RequestModel` mà không chờ load. Cách sửa: chờ `HasModelLoaded` (vòng lặp có timeout) trước khi tạo entity; timeout thì bỏ qua và báo lỗi rõ thay vì spawn hỏng.
-11. **NUI focus không tắt** — Nguyên nhân: mở `SetNuiFocus(true, true)` nhưng đóng menu không gọi lại, hoặc callback NUI lỗi làm gián đoạn. Cách sửa: mọi đường đóng (click đóng, ESC check, lỗi) đều `SetNuiFocus(false, false)`; ESC trong NUI phải xử lý ở cả JS và Lua.
+11. **NUI focus không tắt** — Nguyên nhân: mở `SetNuiFocus(true, true)` nhưng đóng menu không gọi lại, hoặc callback NUI lỗi làm gián đoạn. Cách sửa: mọi đường đóng (click đóng, ESC ở JS, lỗi) đều `SetNuiFocus(false, false)`. Khi NUI đang giữ focus, control của game bị chặn nên ESC phải xử lý ở JS (`keydown`) rồi fetch callback đóng — vòng `IsControlJustPressed` ở Lua không nhận được phím này.
 12. **Không kiểm tra nil sau callback/event** — Nguyên nhân: giả định player/item luôn tồn tại; player thoát giữa chừng → lỗi đỏ hoặc mất dữ liệu. Cách sửa: kiểm tra nil ở đầu handler, trả kết quả an toàn và dọn trạng thái theo `source` khi `playerDropped`.
 
 ## Bảo mật & validate server
 
 13. **Không validate phía server** — Nguyên nhân: tin khoảng cách/giá/số lượng client gửi. Cách sửa: server lấy `source` thật, tự tính khoảng cách từ `GetEntityCoords(GetPlayerPed(source))`, giá từ config server, kiểm tra item/job/quyền trước khi thưởng.
 14. **Event có thưởng không rate-limit** — Nguyên nhân: client spam event nhận thưởng liên tục. Cách sửa: theo dõi thời gian lần cuối theo `source`, chặn khoảng cách thời gian tối thiểu; dọn map theo người chơi khi rời server.
-15. **SQL nối chuỗi với đầu vào người dùng** — Nguyên nhân: `"... WHERE id = "..id` mở đường SQL injection và vỡ khi có dấu nháy. Cách sửa: luôn dùng tham số hoá của oxmysql (`MySQL.query.prep`/`prepare` hoặc placeholder `?`), không nối chuỗi đầu vào.
+15. **SQL nối chuỗi với đầu vào người dùng** — Nguyên nhân: `"... WHERE id = "..id` mở đường SQL injection và vỡ khi có dấu nháy. Cách sửa: luôn dùng tham số hoá của oxmysql (`MySQL.query.await`/`MySQL.prepare.await` với placeholder `?`), không nối chuỗi đầu vào.
 
 ## Framework & dependency
 

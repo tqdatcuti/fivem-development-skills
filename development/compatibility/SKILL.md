@@ -19,7 +19,7 @@ Resource cần chạy trên hơn một framework; chuyển server từ QBCore sa
 | Integration | QBX (qbx_core) | QBCore (qb-core) | ESX (es_extended) |
 |---|---|---|---|
 | ox_lib | Mặc định, dùng trực tiếp | Chạy được độc lập | Chạy được độc lập |
-| ox_inventory | Mặc định | Cài thay được (bridge framework) | Cài thay được |
+| ox_inventory | Mặc định | **Không hỗ trợ chính thức** — ox_inventory hiện hành không có bridge QBCore (chỉ esx/qbx/ox/nd); giữ qb-inventory, chỉ dùng ox khi server đã cài fork/bản có bridge QBCore và đã kiểm chứng source | Cài thay được khi es_extended bản cài công bố hỗ trợ qua config |
 | qb-inventory | **Không mặc định** — cần thay inventory kèm adapter/fork tương thích QBX, kiểm tra kỹ | Mặc định cổ điển | Cũ/khó thay, thường không dùng |
 | illenium-appearance | Có bridge | Có bridge | Có bridge (mức hỗ trợ theo bản cài) |
 | qb-target | Thường qua shim tương thích (ox_target đứng sau) | Mặc định cổ điển | Thường dùng target riêng/ox_target tuỳ server |
@@ -42,15 +42,15 @@ Resource cần chạy trên hơn một framework; chuyển server từ QBCore sa
 ## Ví dụ
 
 ```lua
--- shared/adapter.lua: gom khác biệt inventory sau một giao diện dùng chung
+-- server/adapter.lua: gom khác biệt inventory sau một giao diện dùng chung.
+-- Adapter chứa lời gọi export SERVER nên phải là file server-only, không đặt ở shared/
+-- (bản client của cùng shared file không gọi được export server).
 local Adapter = {}
 
--- đọc trạng thái runtime một lần lúc resource start (cả client/server đều nạp shared này)
-Adapter.hasOxInventory = GetResourceState('ox_inventory') == 'started'
-Adapter.hasQbInventory = GetResourceState('qb-inventory') == 'started'
-
+-- Kiểm tra trạng thái runtime MỖI lần gọi, không cache một lần lúc start:
+-- thứ tự start đổi hoặc inventory restart sau đó sẽ làm cache kẹt ở nhánh sai vĩnh viễn.
 function Adapter.addItem(src, itemName, amount, metadata)
-    if Adapter.hasOxInventory then
+    if GetResourceState('ox_inventory') == 'started' then
         return exports.ox_inventory:AddItem(src, itemName, amount, metadata)
     end
     -- qb-inventory: metadata đổi tên thành info, và kiểm tra hàm thật trong bản cài
@@ -58,19 +58,21 @@ function Adapter.addItem(src, itemName, amount, metadata)
 end
 
 function Adapter.getItemCount(src, itemName, metadata)
-    if Adapter.hasOxInventory then
+    if GetResourceState('ox_inventory') == 'started' then
         return exports.ox_inventory:GetItemCount(src, itemName, metadata)
     end
-    local item = exports['qb-inventory']:GetItemByName(src, itemName)
-    return item and item.amount or 0
+    local ok, item = pcall(function() return exports['qb-inventory']:GetItemByName(src, itemName) end)
+    return ok and item and item.amount or 0
 end
 
 return Adapter
 ```
 
 ```lua
--- server/main.lua: nghiệp vụ chỉ gọi adapter, không biết ox hay qb đứng sau
-local Adapter = require 'shared.adapter' -- hoặc dofile theo cách nạp của resource
+-- server/main.lua: nghiệp vụ chỉ gọi adapter, không biết ox hay qb đứng sau.
+-- Nạp: hoặc khai server/adapter.lua trực tiếp trong server_scripts trước main.lua rồi dùng
+-- bảng Adapter toàn cục của resource, hoặc dùng require của ox_lib (file phải nằm trong
+-- `files` trong fxmanifest). `dofile` bị sandbox hạn chế phía client — không coi là tương đương.
 ```
 
 ## Lỗi thường gặp

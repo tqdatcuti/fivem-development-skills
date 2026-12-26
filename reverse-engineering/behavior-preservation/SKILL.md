@@ -36,12 +36,13 @@ Mọi task refactor/deobfuscate/migrate/sửa file có sẵn. Đọc trước kh
 Công cụ chính là grep văn bản trên toàn resource (mọi file `.lua`, kể cả shared/client/server). Không có API runtime nào thay được việc đối chiếu tĩnh này.
 ## Ví dụ
 ```powershell
-# Mốc trước/sau (PowerShell) — lưu hai file rồi so sánh
-Select-String -Path *.lua -Pattern 'RegisterNetEvent|TriggerServerEvent|TriggerClientEvent|exports\(|CreateCallback|RegisterServerCallback' |
-  ForEach-Object { "$($_.Filename):$($_.LineNumber) $($_.Line.Trim())" } | Sort-Object > before.txt
+# Mốc trước/sau (PowerShell) — lưu hai file rồi so sánh.
+# Bắt buộc đệ quy toàn cây: -Path *.lua chỉ quét thư mục gốc, bỏ sót client/ server/ shared/ (PASS giả).
+Get-ChildItem -Recurse -Filter *.lua | Select-String -Pattern 'RegisterNetEvent|TriggerServerEvent|TriggerClientEvent|exports\(|exports\[|CreateCallback|RegisterServerCallback' |
+  ForEach-Object { "$($_.Path):$($_.LineNumber) $($_.Line.Trim())" } | Sort-Object > before.txt
 # ... sửa code ...
-Select-String -Path *.lua -Pattern 'RegisterNetEvent|TriggerServerEvent|TriggerClientEvent|exports\(|CreateCallback|RegisterServerCallback' |
-  ForEach-Object { "$($_.Filename):$($_.LineNumber) $($_.Line.Trim())" } | Sort-Object > after.txt
+Get-ChildItem -Recurse -Filter *.lua | Select-String -Pattern 'RegisterNetEvent|TriggerServerEvent|TriggerClientEvent|exports\(|exports\[|CreateCallback|RegisterServerCallback' |
+  ForEach-Object { "$($_.Path):$($_.LineNumber) $($_.Line.Trim())" } | Sort-Object > after.txt
 Compare-Object (Get-Content before.txt) (Get-Content after.txt)  # lệch dòng nào là phải giải thích được
 ```
 ## Lỗi thường gặp

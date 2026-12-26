@@ -11,7 +11,7 @@ Có `RegisterNetEvent`, `TriggerServerEvent`, callback.
 - `RegisterNetEvent` = gọi được từ mạng. Event chỉ nội bộ dùng `AddEventHandler` (không net-register).
 - Server đọc người gửi từ `source`, **không** nhận id từ tham số.
 - Tên: `resource:side:action`. Giữ nguyên tên có sẵn.
-- Callback: một phía đăng ký đúng một lần; mọi nhánh phải trả lời; phía chờ phải xử lý `nil`/`false`.
+- Callback: một phía đăng ký đúng một lần; mọi nhánh phải trả lời; phía chờ phải xử lý `nil`/`false`. Lưu ý cơ chế failure khác nhau theo hệ: ESX/QBCore quên gọi `cb()` ở một nhánh là client treo thật; ox_lib bọc handler bằng `pcall` nên thiếu `return` chỉ trả `nil`, handler lỗi trả `false` — treo/throw chỉ xảy ra khi callback chưa đăng ký hoặc quá timeout (`ox:callbackTimeout`), lúc đó `await` ném lỗi nên phía gọi phải `pcall`.
 - Không trộn: callback đăng ký bằng hệ nào thì gọi bằng hệ đó.
 
 | Hệ | Đăng ký (server) | Gọi (client) | Handler |

@@ -17,10 +17,10 @@ description: Target bằng ox_target: entity/model/box/sphere zone, groups, canI
 
 - Kiểu đăng ký: `addEntity` (entity đã biết phía client), `addLocalEntity` (entity cục bộ, vd prop tự spawn), `addModel` (mọi entity cùng model), `addBoxZone` / `addSphereZone` theo toạ độ. Một số bản còn có poly zone — kiểm tra export trong version cài.
 - Hàm `add*` trả về id của zone/option để gỡ sau này bằng `removeZone(id)` (vùng) — giữ id lại. Gỡ entity/model dùng hàm gỡ tương ứng truyền lại danh sách đối tượng và option.
-- Mỗi option: `name` (duy nhất trong tập option), `label`, `icon` (tuỳ chọn), `distance` (tầm nhắm, khai rõ thay vì mặc định), `groups` (danh sách nghề/băng được thấy option, hoặc bảng `{ job = minGrade }`), `canInteract(entity, distance, coords, name?)` trả boolean, và hành động khi chọn: `onSelect(data)`, hoặc `event` (client event kèm data), `serverEvent` (server event kèm data), `export` (client export dạng `'resource.function'`).
-- `data` trong `onSelect` gồm entity được nhắm, khoảng cách, toạ độ, tên option... — kiểm tra trường chính xác trong docs/source version cài.
+- Mỗi option: `name` (duy nhất trong tập option), `label`, `icon` (tuỳ chọn), `distance` (tầm nhắm, khai rõ thay vì mặc định), `groups` (danh sách nghề/băng được thấy option, hoặc bảng `{ job = minGrade }`), `canInteract(entity, distance, coords, name, bone)` trả boolean, và hành động khi chọn: `onSelect(data)`, hoặc `event` (client event kèm data), `serverEvent` (server event kèm data), `export` (client export dạng `'resource.function'`), `command`. **Chỉ một action chạy**, theo thứ tự ưu tiên: `onSelect` > `export` > `event` > `serverEvent` > `command` — đặt nhiều field action trong cùng option không chạy hết.
+- `data` trong `onSelect` gồm entity được nhắm (number; khi bắn `serverEvent` thì là network id), khoảng cách, toạ độ, tên option... — kiểm tra trường chính xác trong docs/source version cài.
 - `groups` chỉ ẩn/hiện phía client: option server vẫn phải kiểm tra nghề/quyền lại phía server.
-- Zone đăng ký phía server (nếu bản cài hỗ trợ vùng đồng bộ) giúp mọi client cùng thấy; zone phía client chỉ máy đó thấy. Tương tác vật lý cố định của map thường đăng ký phía client cho nhẹ, hoặc phía server nếu có hỗ trợ.
+- Zone/entity/model đăng ký **ở client** (`exports.ox_target:add*` là export client): mỗi client tự đăng ký vùng nó cần thấy. Không có cơ chế đăng ký zone phía server để đồng bộ mọi client trong ox_target upstream — muốn mọi client cùng thấy thì mỗi client tự đăng ký với cùng tham số (thường trong shared/client init của resource).
 
 ## API
 

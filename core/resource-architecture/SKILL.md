@@ -22,18 +22,19 @@ my_resource/
 └── web/                   # NUI
 ```
 - Webhook, token, công thức phần thưởng: chỉ ở server script (không nằm trong `files`/`shared_scripts`).
-- Bridge: một interface nhỏ (`Bridge.getPlayer`, `Bridge.addMoney`...), mỗi adapter tự `return` nếu framework của nó không chạy. Không tạo bridge cho resource chỉ chạy một framework.
+- Bridge: một interface nhỏ (`Bridge.getPlayer`, `Bridge.addMoney`...), mỗi adapter tự `return` nếu framework của nó không chạy — nhưng kiểm tra `started` **tại thời điểm gọi** (hoặc khai `dependency` cứng), không `return` ngay lúc nạp file: lúc nạp framework có thể còn `starting`, `return` sớm làm adapter không bao giờ tồn tại. Không tạo bridge cho resource chỉ chạy một framework.
 - Một resource không đọc trực tiếp bảng DB do resource khác sở hữu nếu có export.
 - Không đổi tên thư mục resource đang chạy: export/event/NUI URL phụ thuộc tên.
 ## API
 `shared_scripts`, `server_scripts`, `files`, `LoadResourceFile`, `require` (chỉ có qua ox_lib).
 ## Ví dụ
 ```lua
--- bridge/server/esx.lua
-if GetResourceState('es_extended') ~= 'started' then return end
-local ESX = exports.es_extended:getSharedObject()
+-- bridge/server/esx.lua: kiểm tra started lúc gọi + lấy object lười, không return lúc nạp
 Bridge = Bridge or {}
+local ESX = nil
 function Bridge.getJobName(src)
+    if GetResourceState('es_extended') ~= 'started' then return nil end
+    ESX = ESX or exports.es_extended:getSharedObject()
     local xPlayer = ESX.GetPlayerFromId(src)
     return xPlayer and xPlayer.getJob().name or nil
 end

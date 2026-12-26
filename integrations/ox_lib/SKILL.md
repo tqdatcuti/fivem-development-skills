@@ -18,7 +18,7 @@ Một helper dùng chung cho callback hai phía, thanh tiến trình, thông bá
 
 - Callback: server `lib.callback.register(name, function(source, ...) return ... end)`; client `lib.callback.await(name, false, ...)` — **đối số thứ 2 phía client là delay** (thường truyền `false`), không phải tham số dữ liệu.
 - Server hỏi client: `lib.callback.await(name, source, ...)` — đối số thứ 2 là server id của client đích. Kết quả từ client vẫn không đáng tin.
-- `lib.notify` mặc định theo framework: trên server có bridge (QBX/QBCore/ESX) ox_lib thường chuyển sang hệ thống notify của framework, ngược lại dùng UI mặc định của ox_lib. Muốn ép notify riêng của ox_lib, đặt handler/setting notify trong ox_lib — **kiểm tra file cấu hình của ox_lib trong version cài trên server** trước khi kết luận.
+- `lib.notify` là notify **của ox_lib** (client gọi trực tiếp, server gửi qua `TriggerClientEvent('ox_lib:notify', src, data)`): ox_lib tự render qua NUI của nó, không tự chuyển sang hệ notify của framework dù server có bridge QBX/QBCore/ESX. Muốn notify đi qua hệ framework thì gọi API framework (`exports.qbx_core:Notify`, `QBCore.Functions.Notify`, `ESX.ShowNotification`) thay vì `lib.notify`. Type hiện hành: `'info' | 'success' | 'warning' | 'error'`.
 - `lib.progressBar` / `lib.progressCircle`: bản hiện tại (3.x) trả `true` khi hoàn tất, `false` khi bị huỷ; một số bản cũ nhận callback thứ hai. Kiểm tra version đang cài.
 - `lib.inputDialog` trả bảng giá trị theo thứ tự hàng, hoặc `nil` khi người chơi đóng dialog.
 - Zone/point có vòng đời: giữ object trả về để gọi `:remove()` khi không dùng nữa; đăng ký lại mỗi lần start sẽ trùng nếu quên remove.
@@ -38,8 +38,8 @@ lib.callback.register('myres:server:buyWater', function(source, _)
 end)
 
 -- client.lua
-local ok = lib.callback.await('myres:server:buyWater', false)
-if not ok then
+local awaitOk, ok = pcall(lib.callback.await, 'myres:server:buyWater', false)
+if not awaitOk or not ok then -- await throw khi callback không tồn tại/quá timeout (ox:callbackTimeout)
     lib.notify({ title = 'Lỗi', description = 'Không mua được.', type = 'error' })
     return
 end

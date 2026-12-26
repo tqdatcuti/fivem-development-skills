@@ -53,7 +53,7 @@ Analyze → Plan → Develop → Validate → Report. Chọn workflow:
 - `development/`: resource-development, ui-nui-development, database-development, performance-optimization, security-best-practices, compatibility
 - `references/`: official-documentation (nguồn + phiên bản), api-reference, common-errors, compatibility-matrix
 - `scripts/`: `detect_framework.py`, `validate.py`, `build_single_skill.py`
-- `tests/`: 12 kịch bản đánh giá Agent
+- `tests/`: 14 kịch bản đánh giá Agent
 
 ## Validation trước khi trả lời
 - [ ] Đã xác định framework và có bằng chứng (file:dòng)

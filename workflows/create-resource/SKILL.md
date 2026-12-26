@@ -32,9 +32,16 @@ lib.callback.register('myshop:server:buy', function(src, itemId)
     local Player = exports.qbx_core:GetPlayer(src)
     if not Player then return false, 'no_player' end
     local ped = GetPlayerPed(src)
+    if not ped or ped == 0 then return false, 'no_ped' end
     if #(GetEntityCoords(ped) - cfg.coords) > 3.0 then return false, 'too_far' end
-    if not Player.Functions.RemoveMoney('cash', cfg.price) then return false, 'no_money' end
-    exports.ox_inventory:AddItem(src, itemId, 1) -- chỉ khi server đích dùng ox_inventory
+    -- rate-limit theo src (xem mẫu đầy đủ ở development/security-best-practices) trước khi trừ tiền:
+    if lastBuy[src] and GetGameTimer() - lastBuy[src] < 800 then return false, 'cooldown' end
+    lastBuy[src] = GetGameTimer()
+    if not exports.qbx_core:RemoveMoney(src, 'cash', cfg.price, 'myshop-buy') then return false, 'no_money' end
+    if not exports.ox_inventory:AddItem(src, itemId, 1) then -- chỉ khi server đích dùng ox_inventory
+        exports.qbx_core:AddMoney(src, 'cash', cfg.price, 'myshop-buy-refund') -- cộng thất bại: hoàn nguyên
+        return false, 'add_failed_refunded'
+    end
     return true
 end)
 ```

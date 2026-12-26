@@ -11,7 +11,8 @@ Tạo resource, thêm file, lỗi load, đổi dependency.
 - Bắt buộc `fx_version 'cerulean'` và `game 'gta5'`.
 - Load theo thứ tự khai báo. Import thư viện trước code dùng nó.
 - `dependencies` chặn start khi thiếu; hỗ trợ ràng buộc `'/server:NNNN'`, `'/onesync'`.
-- File client cần đọc/`require`/NUI phải nằm trong `files`.
+- `files` chỉ cần cho thứ client tải về qua packfile: NUI (`ui_page` + assets), file đọc bằng `LoadResourceFile`/`require`. Script khai qua `client_scripts` không cần (và không nên) đưa vào `files` — đưa vào là tải thừa xuống mọi client.
+- Manifest `exports { 'tên' }` / `server_exports { 'tên' }` chỉ export được **hàm global** cùng phía; export runtime bằng `exports('tên', fn)` linh hoạt hơn (hàm local cũng được).
 - `ensure` trong server.cfg: oxmysql → ox_lib → framework → target/inventory → resource của bạn (theo hướng dẫn framework đang dùng).
 - Resource mã hóa (escrow, file `.fxap`): **không giải mã/bypass**. Chỉ làm việc với phần `escrow_ignore`.
 ## API
@@ -40,6 +41,7 @@ ESX thêm `'@es_extended/imports.lua'` vào `shared_scripts`.
 ## Lỗi thường gặp
 - Sai hoa/thường trong đường dẫn (Linux).
 - Quên `@oxmysql/lib/MySQL.lua` → `MySQL` là nil.
+- Khai `exports {}` trong manifest nhưng triển khai hàm `local` → phía gọi nhận "No such export" (dạng manifest chỉ thấy hàm global).
 - Dùng `@ox_lib/init.lua` mà không khai báo dependency.
 - `client/**` thiếu đuôi `*.lua`.
 ## Checklist

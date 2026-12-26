@@ -18,11 +18,11 @@ Resmon (F8) báo resource tốn ms cao; FPS tụt khi ở gần khu vực của 
 - Vòng lặp chính (client) luôn có hai tốc độ: xa mục tiêu thì `Wait(500)`–`Wait(1000)` chỉ kiểm tra khoảng cách rẻ; gần mục tiêu mới xuống `Wait(0)` xử lý phím/hiển thị. Không bao giờ `Wait(0)` vô điều kiện cho polling toàn cục.
 - Ưu tiên sự kiện thay polling: ox_lib `lib.zones` (`onEnter`/`onExit`/`inside`) và `lib.points` đã tự quản lý việc kiểm tra khoảng cách — dùng chúng thay cho vòng tự tính khoảng cách mỗi frame.
 - `cache.ped` của ox_lib (khi ox_lib started) rẻ hơn gọi `PlayerPedId()` mỗi frame và tự cập nhật khi respawn/đổi model; vẫn kiểm tra ped tồn tại trước khi đọc toạ độ.
-- Tính khoảng cách bằng bình phương (`#vector` hoặc dx*dx+...) thay vì căn bậc hai không cần thiết trong vòng nóng; chỉ tính khi cần giá trị thật.
+- Trong vòng nóng, so sánh khoảng cách bằng bình phương (`dx*dx + dy*dy + dz*dz < r*r`) để tránh căn bậc hai; `#(a - b)` đã là độ dài thật (có căn bậc hai) — chỉ dùng khi cần giá trị khoảng cách thật.
 - Entity/prop: chỉ spawn khi người chơi tới gần (stream in), xoá khi rời xa hoặc resource dừng. Prop tồn tại vĩnh viễn ở mọi vị trí "phòng khi cần" là phí bộ nhớ và network.
 - Tái sử dụng bảng (table) trong vòng lặp thay vì tạo bảng mới mỗi frame; tránh nối chuỗi/gọi `string.format` trong tick.
 - In debug: `print` liên tục trong vòng lặp tự nó đã tốn và làm bẩn console; bọc log sau cờ debug trong config (vd `Config.Debug = false`) và tắt khi ship.
-- Server: không chạy vòng lặp duyệt toàn bộ người chơi mỗi tick để làm việc có thể kích hoạt bằng event; đăng ký việc định kỳ bằng `SetInterval`/hẹn giờ thưa (vài giây–phút) và chỉ xử lý thay đổi.
+- Server: không chạy vòng lặp duyệt toàn bộ người chơi mỗi tick để làm việc có thể kích hoạt bằng event; việc định kỳ làm bằng một `CreateThread` duy nhất với `Wait` thưa (vài giây–phút) rồi xử lý thay đổi. CfxLua không có `SetInterval` (chỉ có `SetTimeout` một lần) — đừng gọi hàm không tồn tại.
 
 ## API
 
@@ -39,8 +39,8 @@ CreateThread(function()
         local ped = cache.ped
         if ped and ped ~= 0 then
             local coords = GetEntityCoords(ped)
-            local distSq = #(coords - targetCoords)
-            if distSq < 5.0 then
+            local dist = #(coords - targetCoords)
+            if dist < 5.0 then
                 -- vùng tác động: xử lý ở nhịp frame
                 if IsControlJustReleased(0, 38) then -- E
                     TriggerServerEvent('myres:server:interact')

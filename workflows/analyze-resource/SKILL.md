@@ -30,7 +30,7 @@ Nhận resource mới/lạ, script tải về, bản decompile, hoặc người 
 Phân loại này chỉ để ưu tiên xử lý ở giai đoạn sau; Analyze không tự sửa theo mức rủi ro.
 
 ## API
-Đọc tĩnh là chính: `fxmanifest.lua`, grep `RegisterNetEvent|AddEventHandler|exports\.|MySQL\.|RegisterNUICallback|CreateThread`.
+Đọc tĩnh là chính: `fxmanifest.lua`, grep `RegisterNetEvent|AddEventHandler|exports\.|exports\[|MySQL\.|RegisterNUICallback|CreateThread` (phải gồm cả dạng bracket `exports['qb-core']:` — chỉ quét `exports\.` sẽ sót).
 ## Ví dụ (mẫu báo cáo Analyze)
 ```markdown
 # Analyze: <resource>

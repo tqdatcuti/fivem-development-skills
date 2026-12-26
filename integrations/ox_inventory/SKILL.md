@@ -19,13 +19,13 @@ Quản lý đồ của người chơi phía server: cộng/trừ/đếm item, m�
 - **Metadata** là bảng gắn theo từng item cụ thể (vd giấy tờ có tên người ký): truyền khi `AddItem`, đọc lại qua `Search`/`GetInventoryItems`. Metadata phải là dữ liệu serialisable, không chứa function.
 - Usable item khai báo trong `data/items.lua` của ox_inventory: mục `consume` (số lượng trừ khi dùng, `false`-ish tuỳ version cho không trừ) và `client = { event = '...' }` để bắn event client khi dùng, hoặc `server = { export = 'resource.function' }` để server chạy handler `(event, item, inventory, slot, data)`. Kiểm tra khai báo đúng cú pháp trong bản ox_inventory cài trên server.
 - Stash: khai báo bằng `RegisterStash(...)` phía server (hoặc bảng stash có sẵn trong ox_inventory) rồi mở từ client bằng `openInventory('stash', id)` hoặc từ server bằng `forceOpenInventory(playerId, 'stash', id)` (bỏ qua thao tác của người chơi: tự kiểm quyền và khoảng cách trước); người chơi chỉ mở được stash hợp lệ khoảng cách trong ox_inventory kiểm tra phía server.
-- Shop: bản mới khai báo bằng `RegisterShop({...})` phía server (giá, tiền tệ, nhóm nghề); bản cũ chỉ khai trong `data/shops.lua` của ox_inventory. Kiểm tra bản đang cài hỗ trợ cách nào.
+- Shop: khai bằng `exports.ox_inventory:RegisterShop(shopType, shopDetails)` phía server — **hai đối số**: `shopType` là chuỗi định danh loại shop, `shopDetails` là bảng `{ name, inventory = { { name, price, ... } }, locations = {...}, groups = {...} }` giống entry trong `data/shops.lua`. Shop đăng ký runtime chỉ dùng `locations` (không dùng `targets`/blip vì client-only), và phải đăng ký lại khi ox_inventory restart (nghe `onServerResourceStart`).
 - Event phía client/export dùng kèm: `ox_inventory:usedItem` (client, khi dùng item) — kiểm tra tham số trong source ox_inventory của version cài, không giả định cố định.
 - **Item hooks server**: cơ chế hook đăng ký phía server (vd qua export đăng ký hook trong source) đổi theo version và không có một export `ServerItems` chuẩn thống nhất ở mọi bản — kiểm tra `registerHook`/hook trong source ox_inventory đang cài trước khi dựa vào.
 
 ## API
 
-`exports.ox_inventory:AddItem(source, name, count, metadata?, slot?)`, `RemoveItem(source, name, count, metadata?, slot?)`, `GetItemCount(source, name, metadata?)`, `Search(source, searchType, items?)`, `GetInventoryItems(source)`, `forceOpenInventory(playerId, type, data)`, `RegisterStash(...)`, `RegisterShop({...})`. Tham số chính xác từng hàm: đối chiếu `exports.lua`/`server.lua` trong ox_inventory version trên server.
+`exports.ox_inventory:AddItem(source, name, count, metadata?, slot?)`, `RemoveItem(source, name, count, metadata?, slot?)`, `GetItemCount(source, name, metadata?)`, `Search(source, searchType, items?)`, `GetInventoryItems(source)`, `CanCarryItem(source, name, count, metadata?)`, `forceOpenInventory(playerId, type, data)`, `RegisterStash(id, label, slots, maxWeight, owner, groups, coords)`, `RegisterShop(shopType, shopDetails)`. Tham số chính xác từng hàm: đối chiếu `exports.lua`/`server.lua` trong ox_inventory version trên server.
 
 ## Ví dụ
 
@@ -36,7 +36,7 @@ RegisterNetEvent('myres:server:buyWater', function(amount)
     if type(amount) ~= 'number' or amount < 1 or amount > 20 then return CancelEvent() end
 
     local price = 50 * amount -- giá khai trong config server của resource này
-    if exports.ox_inventory:GetItemCount(src, 'water') + amount > 999 then return end
+    if not exports.ox_inventory:CanCarryItem(src, 'water', amount) then return end -- AddItem không tự chặn vượt trọng lượng
 
     local removed = exports.ox_inventory:RemoveItem(src, 'money', price)
     if not removed then return end -- không đủ tiền: không cộng item

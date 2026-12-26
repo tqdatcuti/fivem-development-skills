@@ -6,10 +6,10 @@ description: Điều phối migrate resource FiveM giữa ESX, QBCore và QBX th
 ## Mục đích
 Chuyển resource sang framework đích bằng mapping có sẵn, giữ behavior gameplay, thay đổi dữ liệu/API nào có chủ đích đều phải báo rõ.
 ## Kích hoạt
-Người dùng yêu cầu đổi framework (ESX→QBX, ESX→QBCore, QBCore→QBX) hoặc port resource sang server framework khác.
+Người dùng yêu cầu đổi framework (ESX→QBX, ESX→QBCore, QBCore→QBX, QBCore→ESX) hoặc port resource sang server framework khác.
 ## Kiến thức & quy tắc
 - Migate là thay đổi có chủ đích lớn nhất: API framework, schema DB, inventory model có thể khác bản gốc. "Giữ nguyên behavior" ở đây là giữ **nghiệp vụ** (giá, item, job, luồng), không phải giữ từng dòng API.
-- Đọc mapping tương ứng ở [migration/](../../migration/esx-to-qbx/SKILL.md) trước khi sửa: [framework-detection](../../migration/framework-detection/SKILL.md), [esx-to-qbx](../../migration/esx-to-qbx/SKILL.md), [esx-to-qbcore](../../migration/esx-to-qbcore/SKILL.md), [qbcore-to-qbx](../../migration/qbcore-to-qbx/SKILL.md).
+- Đọc mapping tương ứng ở [migration/](../../migration/esx-to-qbx/SKILL.md) trước khi sửa: [framework-detection](../../migration/framework-detection/SKILL.md), [esx-to-qbx](../../migration/esx-to-qbx/SKILL.md), [esx-to-qbcore](../../migration/esx-to-qbcore/SKILL.md), [qbcore-to-qbx](../../migration/qbcore-to-qbx/SKILL.md), [qbcore-to-esx](../../migration/qbcore-to-esx/SKILL.md).
 - Phải xác nhận môi trường đích trước: version core, ox_lib/ox_inventory có không, định nghĩa job/item/money thật, schema DB đích. Thiếu thông tin đích thì hỏi, không đoán.
 - QBX compat `qb-core` chỉ là cầu tạm: migrate QBCore→QBX phải hướng tới API QBX native + lib.callback, giữ compat phải ghi nợ trong báo cáo.
 - Event/callback/export **nội bộ của resource** giữ nguyên tên; chỉ khác biệt API framework mới được phép lệch mốc — và phải liệt kê.
@@ -53,4 +53,4 @@ Theo bảng mapping của file migration tương ứng — không tự thêm API
 - [ ] Không còn API gốc trong code đích; mốc nghiệp vụ khớp bản gốc
 - [ ] Thay đổi dữ liệu có chủ đích được liệt kê trong báo cáo
 ## Tham chiếu
-[framework-detection](../../migration/framework-detection/SKILL.md) · [esx-to-qbx](../../migration/esx-to-qbx/SKILL.md) · [esx-to-qbcore](../../migration/esx-to-qbcore/SKILL.md) · [qbcore-to-qbx](../../migration/qbcore-to-qbx/SKILL.md) · [behavior-preservation](../../reverse-engineering/behavior-preservation/SKILL.md) · [analyze-resource](../analyze-resource/SKILL.md)
+[framework-detection](../../migration/framework-detection/SKILL.md) · [esx-to-qbx](../../migration/esx-to-qbx/SKILL.md) · [esx-to-qbcore](../../migration/esx-to-qbcore/SKILL.md) · [qbcore-to-qbx](../../migration/qbcore-to-qbx/SKILL.md) · [qbcore-to-esx](../../migration/qbcore-to-esx/SKILL.md) · [behavior-preservation](../../reverse-engineering/behavior-preservation/SKILL.md) · [analyze-resource](../analyze-resource/SKILL.md)

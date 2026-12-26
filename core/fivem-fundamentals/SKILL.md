@@ -15,8 +15,13 @@ Code dùng native, entity, thread, statebag, lifecycle.
 - Model phải `RequestModel` + chờ `HasModelLoaded` + `SetModelAsNoLongerNeeded` (hoặc `lib.requestModel`).
 - Statebag: `Entity(e).state`, `Player(src).state`, `GlobalState`. Giá trị replicated có thể bị **client chủ sở hữu ghi**, không dùng làm bằng chứng quyền hạn nếu chưa chặn/validate.
 - Lifecycle: `onResourceStart`, `onResourceStop` (dọn prop, blip, zone, NUI focus), `playerDropped` (server, dọn state theo `source`).
+- Kết nối vào server: `playerConnecting` (server) là điểm chặn/chấp nhận kết nối — dùng `deferrals.present()`/`update(msg)` khi cần kiểm tra lâu (whitelist, queue, DB) rồi `deferrals.done(reason?)` để cho vào hoặc từ chối kèm lý do hiển thị cho client. Đừng chặn bằng sleep dài trong handler mà không deferral.
+- Routing bucket (instance): `SetPlayerRoutingBucket(playerId, bucket)` + `SetEntityRoutingBucket(entity, bucket)` tách lobby/phòng/mission thành các thế giới vắng nhau; nghe thay đổi bằng `onPlayerBucketChange`/`onEntityBucketChange`. Bucket mặc định là một không gian chung toàn server.
+- OneSync & ownership: entity có một owner chịu trách nhiệm đồng bộ (thường client tạo ra entity; server sở hữu entity tạo phía server). Chỉ thao tác trực tiếp entity của mình; muốn điều khiển entity người khác phải xin quyền (`NetworkHasControlOfEntity` kiểm tra, `RequestControlOfEntity` xin — bất đồng bộ, phải chờ) hoặc làm qua owner. Entity ngoài tầm stream/culling ở client thì handle không tồn tại dù net ID đúng.
+- Định danh & quyền: khoá DB theo identifier bền vững lấy bằng `GetPlayerIdentifiers(src)` / `GetPlayerIdentifierByType(src, 'license')` (license/discord/fivem...), không khoá theo server id hay tên hiển thị. Quyền admin dùng ACE: `IsPlayerAceAllowed(source, 'command.xxx')` / `IsPlayerAceAllowed(source, 'group.admin')` — khai trong server.cfg (`add_ace`), không tự chế hệ quyền riêng khi ACE đã đủ.
+- Server id (`source`) là **tạm thời theo phiên kết nối**: đổi mỗi lần vào lại, không dùng làm khoá DB, không cache qua `playerDropped`. Dọn mọi bảng-rate-limit/state theo source trong `playerDropped`.
 ## API
-`CreateThread`, `Wait`, `SetTimeout`, `AddStateBagChangeHandler`, `GetCurrentResourceName`, `GetResourceState`, `cache` (ox_lib).
+`CreateThread`, `Wait`, `SetTimeout`, `AddStateBagChangeHandler`, `GetCurrentResourceName`, `GetResourceState`, `cache` (ox_lib), `NetworkHasControlOfEntity`, `RequestControlOfEntity`, `SetPlayerRoutingBucket`, `GetPlayerIdentifiers`, `GetPlayerIdentifierByType`, `IsPlayerAceAllowed`.
 ## Ví dụ
 ```lua
 -- client: dọn entity khi resource dừng
@@ -28,7 +33,10 @@ local function spawnProp(model, coords)
     RequestModel(hash)
     local deadline = GetGameTimer() + 5000
     while not HasModelLoaded(hash) do
-        if GetGameTimer() > deadline then return end
+        if GetGameTimer() > deadline then
+            SetModelAsNoLongerNeeded(hash) -- nhả request ngay cả khi timeout, tránh rò model request
+            return
+        end
         Wait(0) -- chờ load ngắn, có timeout
     end
     local obj = CreateObject(hash, coords.x, coords.y, coords.z, false, false, false)

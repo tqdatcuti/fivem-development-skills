@@ -20,7 +20,7 @@ Mọi `RegisterNetEvent` phía server, `lib.callback.register`, export server nh
 - Kiểm tra **quyền**: nghề/nhóm/grade lấy từ framework phía server (dữ liệu player server quản lý), không tin job/grade client tự khai.
 - **Rate limit**: một người chơi một thao tác tối thiểu cách nhau theo thời gian (lưu `GetGameTimer()` của lần cuối theo từng `source`), dọn bảng khi `playerDropped`. Event thưởng mà không throttle là máy in tiền.
 - Chống dup: trừ trước cộng sau và kiểm tra giá trị trả về của inventory (`RemoveItem` xong mới `AddItem`); nếu cộng thất bại thì hoàn nguyên. Với ghi DB nhiều bước dùng transaction. Cờ "đang xử lý" theo `source` để một request chưa xong thì request trùng bị bỏ qua.
-- `CancelEvent()` trong net event handler khi phát hiện tham số/quyền/khoảng cách sai — đặc biệt event do framework bắn trước khi handler của bạn chạy.
+- `CancelEvent()` trong net event handler khi phát hiện tham số/quyền/khoảng cách sai: nó chỉ chặn các handler đăng ký **sau** handler hiện tại trong cùng đợt dispatch. Muốn chặn handler của framework chạy trước, resource của bạn phải đăng ký handler sớm hơn (khai thứ tự load trong fxmanifest/dep đúng) — gọi muộn thì không hủy ngược được việc đã xử lý.
 - Ghi audit: server log (console/file/webhook server-side) các lần từ chối bất thường lặp lại (sai khoảng cách, vượt rate limit, số lượng bất hợp lệ) để phát hiện dò xét, không log mọi request hợp lệ.
 - Bí mật (chuỗi kết nối DB, webhook, token) chỉ ở server: `server.cfg` convar hoặc file chỉ `server_scripts` nạp — không bao giờ ở shared/client.
 - Callback chiều server→client: kết quả vẫn từ client (**không đáng tin**) — chỉ dùng cho việc hiển thị/trạng thái tạm thời, không dùng để quyết định cấp đồ/tiền.
@@ -64,11 +64,14 @@ RegisterNetEvent('myres:server:buyWater', function(amount)
         return CancelEvent()
     end
 
-    -- (4) giá do server quyết, trừ trước cộng sau
+    -- (4) giá do server quyết, trừ trước cộng sau.
+    -- Tiền trên QBX/QBCore là money types của framework (cash/bank), KHÔNG phải item
+    -- túi đồ 'money' của ox_inventory — trừ/hoàn tiền qua framework phía server:
     local price = Config.pricePerUnit * amount
-    if not exports.ox_inventory:RemoveItem(src, 'money', price) then return end
+    local player = QBCore.Functions.GetPlayer(src) -- QBX: exports.qbx_core:GetPlayer(src); ESX: xPlayer + moveMoney riêng
+    if not player or not player.Functions.RemoveMoney('cash', price, 'myres-buyWater') then return end
     if not exports.ox_inventory:AddItem(src, 'water', amount) then
-        exports.ox_inventory:AddItem(src, 'money', price) -- hoàn tiền khi cộng thất bại
+        player.Functions.AddMoney('cash', price, 'myres-buyWater-refund') -- hoàn tiền khi cộng thất bại
     end
 end)
 

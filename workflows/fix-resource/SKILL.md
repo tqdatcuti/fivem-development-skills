@@ -23,12 +23,14 @@ Có mô tả lỗi: lỗi đỏ console, mất tiền/item, callback treo, xe kh
 Dùng đúng API framework đích của resource đang sửa (xác định ở bước 1). Không thay framework trong task fix (đó là migrate-resource).
 ## Ví dụ
 ```lua
--- Lỗi: callback treo vì một nhánh không trả kết quả
+-- Lỗi: nhánh thiếu return khiến client nhận nil (ox_lib bọc handler bằng pcall,
+-- thiếu return KHÔNG treo như mẫu cb() của ESX/QBCore — nó trả nil ngay,
+-- handler ném lỗi thì trả false). Triệu chứng thật là client không phân biệt được.
 -- Trước:
 lib.callback.register('garage:server:balance', function(src)
     local Player = exports.qbx_core:GetPlayer(src)
     if Player then return Player.PlayerData.money.bank end
-    -- thiếu nhánh else → client await mãi
+    -- thiếu nhánh else → client nhận nil, tưởng số dư = 0/treo UI ở tầng trên
 end)
 -- Sau (sửa tối thiểu, thêm đúng nhánh thiếu):
 lib.callback.register('garage:server:balance', function(src)

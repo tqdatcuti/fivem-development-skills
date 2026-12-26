@@ -12,7 +12,7 @@ Cần notify người chơi, spawn/đỗ xe, fuel, hoặc thắc mắc một exp
 - Export phía server chỉ gọi được từ server, export client chỉ từ client — gọi sai phía cho lỗi export không tồn tại khó hiểu; đối chiếu mảng export trong fxmanifest.
 - Trước khi gọi export của một resource khác, kiểm tra resource đó đã `started` (`GetResourceState(name) == 'started'` phía server) — gọi export của resource chưa khởi động xong cho lỗi khó hiểu ở lúc boot.
 - Client lấy PlayerData copy: `exports.qbx_core:GetPlayerData()` — chỉ để hiển thị/điều kiện UI, không làm căn cứ logic tiền/item.
-- Notify native là **ox_lib**: client `lib.notify({ title = ..., description = ..., type = 'success'|'error'|'inform' })`; server gửi xuống bằng `TriggerClientEvent('ox_lib:notify', src, data)` — kiểm tra tên event notify trong ox_lib bản cài (tên này đã ổn định lâu nhưng vẫn thuộc ox_lib, không thuộc qbx_core).
+- Notify native là **ox_lib**: client `lib.notify({ title = ..., description = ..., type = 'success'|'error'|'warning'|'info' })` (`'inform'` là tên cũ ở lớp wrapper QBCore/QBX, không phải type ox_lib hiện hành); server gửi xuống bằng `TriggerClientEvent('ox_lib:notify', src, data)` hoặc `exports.qbx_core:Notify(src, text, type)` — kiểm tra tên event notify trong ox_lib bản cài (tên này đã ổn định lâu nhưng vẫn thuộc ox_lib, không thuộc qbx_core). Ox_lib tự render notify của nó, không tự chuyển sang hệ notify framework.
 - Xe: spawn/điều khiển xe trên QBX tùy resource vehicles/garage của server cài (thường là nhánh qbx_* hoặc qb-* đã port). ⚠️ Export dạng `exports.qbx_core:SpawnVehicle(...)` chỉ dùng nếu bản qbx_core cài thật sự export nó — kiểm tra trong fxmanifest/source của bản cài; chữ ký (source/model/coords/warp) thay đổi giữa các bản. Fuel tương tự: qua resource fuel thực cài (vd nhánh qbx của LegacyFuel/qb-fuel...) — kiểm tra export của resource fuel đó, không giả định qbx_core quản fuel.
 - Gọi export tùy chọn theo kiểu phòng thủ: kiểm tra `GetResourceState` của resource sở hữu export trước, và chỉ gọi khi đã đối chiếu tên trong fxmanifest của resource đó — tránh sập resource lúc boot vì dependency chưa sẵn sàng.
 - Lớp compat QBCore-legacy (`exports['qb-core']`, `QBCore.Functions.*`, event `QBCore:...`): qbx_core thường cung cấp để script QBCore cũ chạy tạm. Compat không được coi là API native: có thể thiếu hàm, đổi chữ ký, hoặc biến mất ở bản mới. Code mới trên QBX không dùng compat; chỉ giữ lại khi migrate dở một resource QBCore cũ và đã kiểm chứng từng hàm trong source qbx_core bản cài.
@@ -32,10 +32,10 @@ TriggerClientEvent('ox_lib:notify', source, {
 ```
 ```lua
 -- client.lua: notify trực tiếp + đọc PlayerData để hiển thị (không quyết định logic)
-lib.notify({ title = 'Garage', description = 'Đã lấy xe', type = 'inform' })
+lib.notify({ title = 'Garage', description = 'Đã lấy xe', type = 'info' })
 
-local plate = exports.qbx_core:GetPlayerData().metadata -- đọc hiển thị là chính
-print(plate)
+local pd = exports.qbx_core:GetPlayerData()
+if pd then print(pd.metadata) end -- chưa load xong thì pd là nil: guard trước khi index
 ```
 ```lua
 -- server.lua: gọi export của resource khác — kiểm tra started trước để boot không sập
@@ -53,7 +53,7 @@ end
 - Cập nhật qbx_core lên bản mới mà không rà lại các chỗ đang dùng compat QBCore → hàm compat bị bỏ/đổi chữ ký gây lỗi runtime.
 - Viết lại tên export theo tài liệu trực tuyến của bản mới nhất trong khi server đang chạy bản cũ hơn.
 ## Checklist
-- [ ] Đã đối chiếu mảng export trong fxmanifest của qbx_core + ox_lib + resource xe/fuel bản cài
+- [ ] Đã đối chiếu export thật trong source (`exports('`) của qbx_core/ox_lib + resource xe/fuel bản cài (fxmanifest không chứa mảng export của chúng)
 - [ ] Notify mới dùng ox_lib native, không dùng QBCore compat
 - [ ] Export compat QBCore chỉ tồn tại trong code migrate dở và đã được kiểm chứng từng hàm
 - [ ] Đã kiểm tra `GetResourceState` trước khi gọi export của resource khác (đặc biệt lúc boot)

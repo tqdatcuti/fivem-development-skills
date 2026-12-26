@@ -62,11 +62,20 @@ CreateThread(function()
 end)
 
 -- ghi nguyên tử: entity của resource là citizenid, không phải server id
+-- LƯU Ý: transaction.await chỉ bảo đảm cả hai lệnh cùng commit/rollback theo lỗi thực thi,
+-- KHÔNG tự chặn trừ quá số dư. Phải kiểm tra số dư + người nhận tồn tại trước, và
+-- thêm điều kiện `bank >= ?` vào lệnh trừ để hai lớp chặn độc lập với nhau.
 local function transfer(fromCitizen, toCitizen, amount)
     if type(amount) ~= 'number' or amount <= 0 then return false end
+
+    local sender = MySQL.single.await('SELECT bank FROM myres_accounts WHERE citizenid = ?', { fromCitizen })
+    if not sender or sender.bank < amount then return false end
+    local recipient = MySQL.single.await('SELECT citizenid FROM myres_accounts WHERE citizenid = ?', { toCitizen })
+    if not recipient then return false end
+
     return MySQL.transaction.await({
-        { type = 'update', query = 'UPDATE myres_accounts SET bank = bank - ? WHERE citizenid = ?', values = { amount, fromCitizen } },
-        { type = 'update', query = 'UPDATE myres_accounts SET bank = bank + ? WHERE citizenid = ?', values = { amount, toCitizen } },
+        { query = 'UPDATE myres_accounts SET bank = bank - ? WHERE citizenid = ? AND bank >= ?', values = { amount, fromCitizen, amount } },
+        { query = 'UPDATE myres_accounts SET bank = bank + ? WHERE citizenid = ?', values = { amount, toCitizen } },
     })
 end
 ```

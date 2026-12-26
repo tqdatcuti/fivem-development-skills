@@ -26,13 +26,12 @@ Có file `.lua` decompile từ bytecode, file minified một cục, thiếu `fxm
 6. Đánh dấu phần không khôi phục được: bytecode thiếu hàm, vòng lặp khó hiểu → comment `RECONSTRUCTION GAP:` + đoạn gốc, không viết thay bằng logic bịa.
 7. Kiểm tra chéo: mọi event được Trigger đều có nơi Register (hoặc ngược lại thì ghi nhận), mọi export được gọi đều tồn tại định nghĩa hoặc là export của resource khác.
 ## API
-`fxmanifest.lua` fields: `shared_scripts`, `client_scripts`, `server_scripts`, `dependencies`, `lua54 'yes'`. Hàm nhận diện phía chạy: xem bảng trên.
+`fxmanifest.lua` fields: `shared_scripts`, `client_scripts`, `server_scripts`, `dependencies` (giữ nguyên `lua54 'yes'` nếu bản gốc đã khai, nhưng không thêm mới — FiveM hiện luôn chạy Lua 5.4). Hàm nhận diện phía chạy: xem bảng trên.
 ## Ví dụ
 ```lua
 -- fxmanifest khôi phục (tối thiểu, theo đúng thứ tự đã suy ra từ code gốc)
 fx_version 'cerulean'
 game 'gta5'
-lua54 'yes'
 shared_scripts { 'shared/config.lua' }
 client_scripts { 'client/main.lua' }
 server_scripts { 'server/main.lua' }

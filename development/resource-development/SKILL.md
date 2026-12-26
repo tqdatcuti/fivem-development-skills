@@ -28,12 +28,12 @@ myres/
   sql/       -- file schema migrations của resource (chạy tay/idempotent khi triển khai)
 ```
 
-- fxmanifest tối thiểu: `fx_version 'cerulean'`, `game 'gta5'`, `lua54 'yes'`, `author/description/version`, danh sách scripts theo phía, `files {}` + `ui_page` nếu có NUI, `dependencies {}` khai rõ resource bắt buộc (ox_lib, framework...).
+- fxmanifest tối thiểu: `fx_version 'cerulean'`, `game 'gta5'`, `author/description/version`, danh sách scripts theo phía, `files {}` + `ui_page` nếu có NUI, `dependencies {}` khai rõ resource bắt buộc (ox_lib, framework...). Không cần thêm `lua54 'yes'`: FiveM đã chạy mọi Lua script ở 5.4 (5.3 bị loại bỏ từ 06/2025) — dòng này hiện là deprecated/no-op, giữ lại chỉ khi file cũ đã có (xem core/lua-development).
 - `shared_scripts` chạy cả hai phía: chỉ đặt config/hàm thuần không đụng native riêng phía và **không đặt chuỗi kết nối DB hay webhook bí mật ở shared** (shared đi xuống client).
 - Config tập trung ở `shared/config.lua` dạng bảng `Config`, mọi giá trị số/tên item/job đọc từ đó; hai phía không tự định nghĩa hằng số lệch nhau.
 - Locale: chọn một hệ — `lib.locale()` của ox_lib với `locales/*.json` (khuyên dùng khi ox_lib đã có), hoặc hệ locale của framework; không trộn hai hệ trong một resource. Key đặt theo ngữ cảnh (vd `shop.not_enough_money`).
 - Thứ tự khởi động: khai dependency trong fxmanifest là cách đúng để FiveM chờ resource kia start trước; con số thứ tự trong server.cfg (`ensure ox_lib` trước resource dùng nó) vẫn nên giữ cho dễ đọc log.
-- Export của chính bạn: khai `exports { 'id' }` trong fxmanifest và triển khai cùng phía gọi; consumer gọi `exports.myres:id(...)`.
+- Export của chính bạn: cách runtime `exports('id', fn)` (hàm local cũng được) là khuyến nghị; khai `exports { 'id' }` trong fxmanifest chỉ export được **hàm global** cùng phía (phía server dùng `server_exports`). Consumer gọi `exports.myres:id(...)`.
 
 ## API
 
@@ -45,7 +45,6 @@ myres/
 -- fxmanifest.lua
 fx_version 'cerulean'
 game 'gta5'
-lua54 'yes'
 
 author 'My Team'
 description 'My resource'
